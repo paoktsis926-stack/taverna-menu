@@ -27,4 +27,17 @@ for (const c of cats) for (const it of c.items) {
   assert.ok(/[\u0400-\u04FF]/.test(bg) || /^[A-Za-z0-9 .\-]+$/.test(bg), 'Τα βουλγαρικά πρέπει να είναι σε κυριλλικό (ή όνομα μάρκας): ' + it.el);
   assert.ok(!/\((Per|Portion|From)\b/.test(it.en), 'Λάθος κεφαλαία στα αγγλικά: ' + it.en);
 }
+// Περιγραφές σε 4 γλώσσες, έγκυρα αλλεργιογόνα, είδη με το κιλό
+const details = require('../menu-details');
+const { ALLERGEN_CODES } = require('../translations');
+assert.deepEqual(Object.keys(details.items).sort(), [...names].sort(), 'menu-details.js και menu-seed.txt πρέπει να έχουν τα ίδια πιάτα');
+for (const [name, d] of Object.entries(details.items)) {
+  assert.ok(d.allergens.every(a => ALLERGEN_CODES.includes(a)), 'Άγνωστο αλλεργιογόνο: ' + name);
+  const n = ['el', 'en', 'bg', 'tr'].filter(l => d[l]).length;
+  assert.ok(n === 0 || n === 4, 'Η περιγραφή λείπει σε κάποια γλώσσα: ' + name);
+}
+const kg = cats.flatMap(c => c.items).filter(i => i.unit === 'kg');
+assert.equal(kg.length, 13);
+assert.ok(cats.find(c => c.el === 'Ψάρια').items.every(i => i.unit === 'kg'));
+for (const [old, now] of Object.entries(t.renamed)) assert.ok(names.has(now) || t.categories[now], 'Άκυρη μετονομασία: ' + old);
 console.log('Έλεγχος περιεχομένου επιτυχής:', names.size, 'πιάτα,', cats.length, 'κατηγορίες.');

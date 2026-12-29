@@ -124,11 +124,13 @@ $('#out').addEventListener('click',function(){fetch('/api/staff/logout',{method:
 /* ---------- προβολή ---------- */
 function mins(t){return Math.max(0,Math.floor((Date.now()-t)/60000))}
 function fmt(m){return m<60?m+'′':Math.floor(m/60)+'ω '+(m%60)+'′'}
+function qt(l){return l.unit==='kg'?String(l.qty).replace('.',',')+' κιλά':l.qty+'×'}
+function pcs(a){return a.reduce(function(n,l){return n+(l.unit==='kg'?1:l.qty)},0)}
 function card(o){
   var m=mins(o.created_at),cls='card '+o.status+(m>=20?' vlate':m>=10?' late':'')+(fresh[o.id]?' fresh':'');
   var h='<div class="'+cls+'" data-id="'+o.id+'"><div class="hd"><span class="tb"><small style="font-size:13px;color:var(--mut);margin-right:8px;letter-spacing:.06em">ΤΡΑΠΕΖΙ</small>'+esc(o.table_label)+'</span><span class="tm">'+fmt(m)+'</span></div>'+
     '<div class="who">#'+o.id+(o.waiter?' · '+esc(o.waiter):'')+'</div><ul>';
-  o.items.forEach(function(l){h+='<li><b>'+l.qty+'×</b>'+esc(l.name)+(l.note?'<i>'+esc(l.note)+'</i>':'')+'</li>'});
+  o.items.forEach(function(l){h+='<li><b>'+qt(l)+'</b> '+esc(l.name)+(l.note?'<i>'+esc(l.note)+'</i>':'')+'</li>'});
   h+='</ul>';
   if(o.note)h+='<div class="onote">'+esc(o.note)+'</div>';
   h+='<div class="acts">';
@@ -144,7 +146,7 @@ function draw(){
   $('#work').innerHTML=work.length?work.map(card).join(''):'<div class="empty" style="grid-column:1/-1">Καμία παραγγελία. 👌</div>';
   $('#readyWrap').hidden=!rd.length;
   $('#ready').innerHTML=rd.map(function(o){
-    return '<div class="mini" data-id="'+o.id+'"><div><div class="t">'+esc(o.table_label)+'</div><div class="s">'+o.items.reduce(function(a,l){return a+l.qty},0)+' πιάτα'+(o.waiter?' · '+esc(o.waiter):'')+'</div></div><span><button data-p="1" type="button" title="Εκτύπωση">🖨</button> <button data-s="preparing" type="button">↩ Επαναφορά</button> <button data-d="1" type="button" title="Διαγραφή" style="color:var(--bad)">✕</button></span></div>';
+    return '<div class="mini" data-id="'+o.id+'"><div><div class="t">'+esc(o.table_label)+'</div><div class="s">'+pcs(o.items)+' πιάτα'+(o.waiter?' · '+esc(o.waiter):'')+'</div></div><span><button data-p="1" type="button" title="Εκτύπωση">🖨</button> <button data-s="preparing" type="button">↩ Επαναφορά</button> <button data-d="1" type="button" title="Διαγραφή" style="color:var(--bad)">✕</button></span></div>';
   }).join('');
 }
 function act(e){

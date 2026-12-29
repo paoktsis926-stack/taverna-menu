@@ -45,4 +45,10 @@ if (!db.prepare('PRAGMA table_info(items)').all().some(x => x.name === 'vat')) {
   db.exec("UPDATE items SET vat = 24 WHERE category_id IN (SELECT id FROM categories WHERE name IN ('Μπύρες','Ούζα','Τσίπουρα','Ρετσίνες','Κρασιά'))");
 }
 
+// Μονάδα χρέωσης: 'piece' (μερίδα/τεμάχιο) ή 'kg' (τιμή ανά κιλό). Την πρώτη φορά, όσα είδη γράφουν «(κιλό)» στο όνομα γίνονται 'kg'.
+if (!db.prepare('PRAGMA table_info(items)').all().some(x => x.name === 'unit')) {
+  db.exec("ALTER TABLE items ADD COLUMN unit TEXT NOT NULL DEFAULT 'piece'");
+  db.exec("UPDATE items SET unit = 'kg' WHERE name LIKE '%(κιλό)%'");
+}
+
 module.exports = db;

@@ -54,10 +54,11 @@ if (!db.prepare("SELECT 1 FROM app_meta WHERE key = 'translations_v2'").get()) {
     db.prepare("INSERT OR REPLACE INTO app_meta(key, value) VALUES('translations_backup_v1', ?)").run(JSON.stringify(backup));
     const uc = db.prepare('UPDATE categories SET name_en = ?, name_bg = ?, name_tr = ? WHERE name = ?');
     const ui = db.prepare('UPDATE items SET name_en = ?, name_bg = ?, name_tr = ? WHERE name = ?');
+    const namesOf = name => [name, ...Object.keys(localized.renamed).filter(old => localized.renamed[old] === name)]; // και τα παλιά ονόματα
     for (const c of seedCats) {
       const t = localized.categories[c.el];
-      if (t) uc.run(c.en, t[0], t[1], c.el);
-      for (const i of c.items) { const x = localized.items[i.el]; if (x) ui.run(i.en, x[0], x[1], i.el); }
+      if (t) for (const n of namesOf(c.el)) uc.run(c.en, t[0], t[1], n);
+      for (const i of c.items) { const x = localized.items[i.el]; if (x) for (const n of namesOf(i.el)) ui.run(i.en, x[0], x[1], n); }
     }
     const us = db.prepare('INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value');
     for (const k of TARGET_KEYS) if (seedSettings[k]) us.run(k, seedSettings[k]);
@@ -239,6 +240,7 @@ A.put('/categories/:id', (req, res) => {
 });
 A.delete('/categories/:id', (req, res) => { db.prepare('DELETE FROM categories WHERE id=?').run(req.params.id); res.json({ ok: true }); });
 
+const unitVal = v => (v === 'kg' ? 'kg' : 'piece'); // τιμή ανά μερίδα ή ανά κιλό
 const vatVal = v => (Number(v) === 24 ? 24 : 13); // επιτρέπονται μόνο 13% και 24%
 A.post('/items', (req, res) => {
   const b = req.body, name = str(b.name, 150);
@@ -249,7 +251,7 @@ A.post('/items', (req, res) => {
   const sort = db.prepare('SELECT COALESCE(MAX(sort),0)+1 n FROM items WHERE category_id=?').get(b.category_id).n;
   const newId = db.prepare('INSERT INTO items(category_id,name,name_en,name_bg,name_tr,description,description_en,description_bg,description_tr,price,available,sort,allergens,allergens_en,allergens_bg,allergens_tr,image_url,allergen_codes,popular) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
     .run(b.category_id, name, str(b.name_en,150), str(b.name_bg,150), str(b.name_tr,150), str(b.description,400), str(b.description_en,400), str(b.description_bg,400), str(b.description_tr,400), num(b.price), bool(b.available ?? 1), sort, str(b.allergens,300), str(b.allergens_en,300), str(b.allergens_bg,300), str(b.allergens_tr,300), image, allergenCodes(b.allergen_codes), bool(b.popular ?? 0)).lastInsertRowid;
-  db.prepare('UPDATE items SET vat=? WHERE id=?').run(vatVal(b.vat), newId);
+  db.prepare('UPDATE items SET vat=?, unit=? WHERE id=?').run(vatVal(b.vat), unitVal(b.unit), newId);
   res.json({ id: newId });
 });
 A.put('/items/:id', (req, res) => {
@@ -261,7 +263,7 @@ A.put('/items/:id', (req, res) => {
   if (image === null) return res.status(400).json({ error: 'Η φωτογραφία πρέπει να έχει έγκυρο URL HTTPS.' });
   db.prepare('UPDATE items SET category_id=?,name=?,name_en=?,name_bg=?,name_tr=?,description=?,description_en=?,description_bg=?,description_tr=?,price=?,available=?,allergens=?,allergens_en=?,allergens_bg=?,allergens_tr=?,image_url=?,allergen_codes=?,popular=? WHERE id=?')
     .run(b.category_id, name, str(b.name_en,150), str(b.name_bg,150), str(b.name_tr,150), str(b.description,400), str(b.description_en,400), str(b.description_bg,400), str(b.description_tr,400), num(b.price), bool(b.available), str(b.allergens,300), str(b.allergens_en,300), str(b.allergens_bg,300), str(b.allergens_tr,300), image, allergenCodes(b.allergen_codes ?? it.allergen_codes), bool(b.popular ?? it.popular), it.id);
-  db.prepare('UPDATE items SET vat=? WHERE id=?').run(vatVal(b.vat ?? it.vat), it.id);
+  db.prepare('UPDATE items SET vat=?, unit=? WHERE id=?').run(vatVal(b.vat ?? it.vat), unitVal(b.unit), it.id);
   res.json({ ok: true });
 });
 A.put('/categories/:id/vat', (req, res) => { // ΦΠΑ για όλα τα πιάτα μιας κατηγορίας

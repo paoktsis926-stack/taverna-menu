@@ -15,6 +15,11 @@ const KEEP_MS = 3 * 864e5; // οι παραγγελίες σβήνονται μ�
 
 const clean = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max);
 
+// «07» και «7» είναι το ίδιο τραπέζι
+const tableLabel = v => clean(v, 20).replace(/\s+/g, ' ').replace(/^0+(?=\d+$)/, '');
+const MAX_KG = 20;
+const round3 = x => Math.round(x * 1000) / 1000;
+
 function createOrders(db) {
   db.exec(`
 CREATE TABLE IF NOT EXISTS orders (
@@ -44,14 +49,21 @@ CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id);
     db.exec('ALTER TABLE order_items ADD COLUMN vat INTEGER NOT NULL DEFAULT 13');
     db.exec('UPDATE order_items SET price = COALESCE((SELECT price FROM items WHERE items.id = order_items.item_id), 0), vat = COALESCE((SELECT vat FROM items WHERE items.id = order_items.item_id), 13)');
   }
+  // Μονάδα γραμμής: στα είδη με το κιλό το qty είναι κιλά (π.χ. 0.42)
+  if (!colsOf('order_items').includes('unit')) db.exec("ALTER TABLE order_items ADD COLUMN unit TEXT NOT NULL DEFAULT 'piece'");
   if (!colsOf('orders').includes('closed_at')) db.exec('ALTER TABLE orders ADD COLUMN closed_at INTEGER');
 
-  const getItem = db.prepare('SELECT i.id, i.name, i.available, i.price, i.vat, c.name AS category FROM items i JOIN categories c ON c.id = i.category_id WHERE i.id = ?');
+  for (const o of db.prepare("SELECT id, table_label FROM orders WHERE closed_at IS NULL AND table_label LIKE '0%'").all()) {
+    const t = tableLabel(o.table_label);
+    if (t !== o.table_label) db.prepare('UPDATE orders SET table_label = ? WHERE id = ?').run(t, o.id);
+  }
+
+  const getItem = db.prepare('SELECT i.id, i.name, i.available, i.price, i.vat, i.unit, c.name AS category FROM items i JOIN categories c ON c.id = i.category_id WHERE i.id = ?');
   const byClient = db.prepare('SELECT id FROM orders WHERE client_id = ?');
   const insOrder = db.prepare('INSERT INTO orders(client_id, table_label, waiter, note, status, created_at, updated_at) VALUES(?,?,?,?,?,?,?)');
-  const insLine = db.prepare('INSERT INTO order_items(order_id, item_id, name, category, qty, note, price, vat) VALUES(?,?,?,?,?,?,?,?)');
+  const insLine = db.prepare('INSERT INTO order_items(order_id, item_id, name, category, qty, note, price, vat, unit) VALUES(?,?,?,?,?,?,?,?,?)');
   const getOrder = db.prepare('SELECT * FROM orders WHERE id = ?');
-  const getLines = db.prepare('SELECT item_id, name, category, qty, note, price, vat FROM order_items WHERE order_id = ? ORDER BY id');
+  const getLines = db.prepare('SELECT item_id, name, category, qty, note, price, vat, unit FROM order_items WHERE order_id = ? ORDER BY id');
   const listActive = db.prepare(`SELECT * FROM orders WHERE status IN ('new','preparing','ready') ORDER BY created_at, id`);
   const setStatusStmt = db.prepare('UPDATE orders SET status = ?, updated_at = ? WHERE id = ?');
   const delOneLines = db.prepare('DELETE FROM order_items WHERE order_id = ?');
@@ -63,18 +75,24 @@ CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id);
 
   function validate(body) {
     body = body || {};
-    const table = clean(body.table, 20);
+    const table = tableLabel(body.table);
     if (!table || !/^[\p{L}\p{N} .\-\/]+$/u.test(table)) return { error: 'Γράψτε τραπέζι (π.χ. 7 ή Βεράντα 2).' };
     if (!Array.isArray(body.items) || !body.items.length) return { error: 'Η παραγγελία είναι κενή.' };
     if (body.items.length > 60) return { error: 'Πολλά πιάτα σε μία παραγγελία.' };
     const lines = [];
     for (const raw of body.items) {
-      const id = Number(raw && raw.id), qty = Number(raw && raw.qty);
-      if (!Number.isInteger(id) || !Number.isInteger(qty) || qty < 1 || qty > 50) return { error: 'Μη έγκυρο πιάτο ή ποσότητα.' };
+      const id = Number(raw && raw.id);
+      let qty = Number(raw && raw.qty);
+      if (!Number.isInteger(id)) return { error: 'Μη έγκυρο πιάτο ή ποσότητα.' };
       const it = getItem.get(id);
       if (!it) return { error: 'Ένα πιάτο δεν υπάρχει πια στον κατάλογο.' };
       if (!it.available) return { error: `Το «${it.name}» έχει εξαντληθεί.` };
-      lines.push({ id: it.id, name: it.name, category: it.category, qty, note: clean(raw.note, 120), price: Number(it.price) || 0, vat: Number(it.vat) === 24 ? 24 : 13 });
+      const unit = it.unit === 'kg' ? 'kg' : 'piece';
+      if (unit === 'kg') {
+        qty = round3(qty);
+        if (!(qty > 0 && qty <= MAX_KG)) return { error: `Γράψτε τα κιλά για «${it.name}» (π.χ. 0,420).` };
+      } else if (!Number.isInteger(qty) || qty < 1 || qty > 50) return { error: 'Μη έγκυρο πιάτο ή ποσότητα.' };
+      lines.push({ unit, id: it.id, name: it.name, category: it.category, qty, note: clean(raw.note, 120), price: Number(it.price) || 0, vat: Number(it.vat) === 24 ? 24 : 13 });
     }
     const cid = clean(body.clientId, 64);
     return {
@@ -97,7 +115,7 @@ CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id);
     try {
       const r = insOrder.run(v.clientId, v.table, v.waiter, v.note, 'new', now, now);
       const id = Number(r.lastInsertRowid);
-      for (const l of v.lines) insLine.run(id, l.id, l.name, l.category, l.qty, l.note, l.price, l.vat);
+      for (const l of v.lines) insLine.run(id, l.id, l.name, l.category, l.qty, l.note, l.price, l.vat, l.unit);
       db.exec('COMMIT');
       return { order: full(getOrder.get(id)) };
     } catch (e) {
@@ -154,12 +172,12 @@ CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id);
     const orders = openOrders.all(table);
     const merged = new Map();
     for (const o of orders) for (const l of getLines.all(o.id)) {
-      const key = [l.item_id, l.name, l.price, l.vat].join('|');
-      const e = merged.get(key) || { name: l.name, price: l.price, vat: l.vat, qty: 0 };
-      e.qty += l.qty;
+      const key = [l.item_id, l.name, l.price, l.vat, l.unit].join('|');
+      const e = merged.get(key) || { name: l.name, price: l.price, vat: l.vat, unit: l.unit, qty: 0 };
+      e.qty = round3(e.qty + l.qty);
       merged.set(key, e);
     }
-    const lines = [...merged.values()].map(l => ({ ...l, total: cents(l.price) * l.qty }));
+    const lines = [...merged.values()].map(l => ({ ...l, total: Math.round(cents(l.price) * l.qty) }));
     return {
       table, orderIds: orders.map(o => o.id), since: orders.length ? orders[0].created_at : null,
       pending: orders.filter(o => ['new', 'preparing', 'ready'].includes(o.status)).length,
@@ -235,7 +253,7 @@ function mountOrders(app, db, ctx) {
     if (r.error) return res.status(r.code || 400).json({ error: r.error });
     res.json(r.order);
   });
-  const tableParam = v => clean(v, 20);
+  const tableParam = tableLabel;
   app.get('/api/staff/tables', guard, (req, res) => res.json({ now: Date.now(), tables: core.openTables() }));
   app.get('/api/staff/bill', guard, (req, res) => {
     const t = tableParam(req.query.table);

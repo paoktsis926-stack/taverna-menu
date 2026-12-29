@@ -43,6 +43,7 @@ input:focus,textarea:focus{outline:none;border-color:var(--sea2)}
 .step button.minus{background:#e9e2d2;color:var(--sea)}
 .step button.rm{width:34px;height:34px;font-size:16px;background:transparent;color:var(--bad);border:1px solid var(--bad);margin-left:4px}
 .link{background:none;border:0;color:var(--bad);font:600 14px system-ui;padding:10px 4px;margin-top:4px}
+.kgw{display:flex;align-items:center;gap:6px;font-weight:600;color:var(--sea)}.kgw input{width:92px;padding:9px;text-align:right;margin:0}.line .kgw input{margin:0}.kgw input.bad{border-color:var(--bad);background:#fdeceb}
 .step b{min-width:26px;text-align:center;font-size:18px}
 .bar{position:fixed;left:0;right:0;bottom:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,var(--cream) 30%)}
 .bar button{width:100%;border:0;border-radius:14px;padding:16px;font:700 17px system-ui;background:var(--gold);color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.18)}
@@ -170,12 +171,24 @@ function drawMenu(){
     its.forEach(function(i){
       var n=cart[i.id]?cart[i.id].qty:0,off=!i.available;
       h+='<div class="it'+(off?' off':'')+'" data-id="'+i.id+'"><div class="nm">'+esc(i.name)+'</div>'+
-        (off?'':'<div class="step">'+(n?'<button class="minus" data-a="-" type="button">−</button><b>'+n+'</b>':'')+'<button data-a="+" type="button">+</button></div>')+'</div>';
+        (off?'':i.unit==='kg'?kgField(i.id):'<div class="step">'+(n?'<button class="minus" data-a="-" type="button">−</button><b>'+n+'</b>':'')+'<button data-a="+" type="button">+</button></div>')+'</div>';
     });
   });
   $('#menu').innerHTML=h||'<div class="empty">Δεν βρέθηκε πιάτο.</div>';
   drawBar();
 }
+/* είδη με το κιλό: ο σερβιτόρος γράφει το βάρος, π.χ. 0,420 */
+function qt(l){return l.unit==='kg'?String(l.qty).replace('.',',')+' κιλά':l.qty+'×'}
+function parseKg(s){s=String(s).trim().replace(',','.');if(!/^\d*\.?\d+$|^\d+\.$/.test(s))return 0;var n=Math.round(Number(s)*1000)/1000;return n>0&&n<=20?n:0}
+function kgField(id){var c=cart[id];return '<label class="kgw"><input data-kg="1" class="'+(c&&!c.qty?'bad':'')+'" inputmode="decimal" autocomplete="off" maxlength="6" placeholder="0,000" aria-label="Κιλά" value="'+esc(c?c.raw:'')+'"> κιλά</label>'}
+function setKg(inp,id){
+  var raw=inp.value;
+  if(!raw.trim())delete cart[id];
+  else{cart[id]=cart[id]||{note:''};cart[id].kg=true;cart[id].raw=raw;cart[id].qty=parseKg(raw)}
+  inp.classList.toggle('bad',!!cart[id]&&!cart[id].qty);drawBar();
+}
+function badKg(){for(var k in cart)if(cart[k].kg&&!cart[k].qty){var i=findItem(Number(k));return i?i.name:'είδος'}return ''}
+$('#menu').addEventListener('input',function(e){if(e.target.dataset.kg)setKg(e.target,Number(e.target.closest('.it').dataset.id))});
 function findItem(id){for(var i=0;i<cats.length;i++)for(var j=0;j<cats[i].items.length;j++)if(cats[i].items[j].id===id)return cats[i].items[j];return null}
 $('#menu').addEventListener('click',function(e){
   var b=e.target.closest('button[data-a]');if(!b)return;
@@ -185,7 +198,7 @@ $('#menu').addEventListener('click',function(e){
   if(navigator.vibrate)navigator.vibrate(10);
   drawMenu();
 });
-function cartCount(){var n=0;for(var k in cart)n+=cart[k].qty;return n}
+function cartCount(){var n=0;for(var k in cart)n+=cart[k].kg?1:cart[k].qty;return n}
 function drawBar(){
   var n=cartCount(),b=$('#review');
   $('#bar').style.display=tab==='new'?'':'none';
@@ -197,7 +210,7 @@ function drawLines(){
   var h='';
   Object.keys(cart).forEach(function(id){
     var it=findItem(Number(id));if(!it)return;
-    h+='<div class="line" data-id="'+id+'"><div class="top"><div class="nm">'+esc(it.name)+'</div><div class="step"><button class="minus" data-a="-" type="button">−</button><b>'+cart[id].qty+'</b><button data-a="+" type="button">+</button><button class="rm" data-a="x" type="button" title="Διαγραφή είδους" aria-label="Διαγραφή είδους">✕</button></div></div>'+
+    h+='<div class="line" data-id="'+id+'"><div class="top"><div class="nm">'+esc(it.name)+'</div><div class="step">'+(cart[id].kg?kgField(id):'<button class="minus" data-a="-" type="button">−</button><b>'+cart[id].qty+'</b><button data-a="+" type="button">+</button>')+'<button class="rm" data-a="x" type="button" title="Διαγραφή είδους" aria-label="Διαγραφή είδους">✕</button></div></div>'+
       '<input data-n="1" maxlength="120" placeholder="Σχόλιο (π.χ. χωρίς σκόρδο)" value="'+esc(cart[id].note)+'"></div>';
   });
   $('#lines').innerHTML=h;
@@ -205,9 +218,10 @@ function drawLines(){
 $('#review').addEventListener('click',function(){
   var t=$('#table').value.trim();
   if(!t){$('#table').focus();toast('Γράψτε πρώτα το τραπέζι','bad');window.scrollTo(0,0);return}
+  var bk=badKg();if(bk){toast('Ελέγξτε τα κιλά: '+bk+' (π.χ. 0,420)','bad');return}
   $('#shTable').textContent=t;$('#serr').textContent='';drawLines();$('#bg').classList.add('on');
 });
-$('#back').addEventListener('click',function(){$('#bg').classList.remove('on')});
+$('#back').addEventListener('click',function(){$('#bg').classList.remove('on');drawMenu()});
 $('#clear').addEventListener('click',function(){if(confirm('Να αδειάσει η παραγγελία πριν σταλεί;')){cart={};$('#bg').classList.remove('on');drawMenu()}});
 $('#lines').addEventListener('click',function(e){
   var b=e.target.closest('button[data-a]');if(!b)return;
@@ -219,12 +233,17 @@ $('#lines').addEventListener('click',function(e){
   drawMenu();
 });
 $('#lines').addEventListener('input',function(e){
+  if(e.target.dataset.kg){
+    var kid=e.target.closest('.line').dataset.id,note=cart[kid]?cart[kid].note:e.target.closest('.line').querySelector('[data-n]').value;
+    setKg(e.target,kid);if(cart[kid])cart[kid].note=note;return;
+  }
   if(!e.target.dataset.n)return;var id=e.target.closest('.line').dataset.id;if(cart[id])cart[id].note=e.target.value;
 });
 function uid(){return(window.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(16).slice(2)}
 $('#send').addEventListener('click',function(){
   var btn=this,items=Object.keys(cart).map(function(id){return{id:Number(id),qty:cart[id].qty,note:cart[id].note}});
-  if(!items.length)return;
+  if(!items.length){$('#serr').textContent='Η παραγγελία είναι κενή.';return}
+  var bk=badKg();if(bk){$('#serr').textContent='Ελέγξτε τα κιλά: '+bk+' (π.χ. 0,420)';return}
   clientId=clientId||uid(); // ίδιο id σε επαναλήψεις → δεν διπλογράφεται
   btn.disabled=true;btn.textContent='Αποστολή…';$('#serr').textContent='';
   api('/api/staff/orders',{method:'POST',body:JSON.stringify({table:$('#table').value.trim(),items:items,note:$('#onote').value,waiter:waiter,clientId:clientId})})
@@ -243,7 +262,7 @@ function drawOrders(){
   orders.slice().sort(function(a,b){return(a.status==='ready'?0:1)-(b.status==='ready'?0:1)||a.created_at-b.created_at}).forEach(function(o){
     h+='<div class="ord'+(o.status==='ready'?' ready':'')+'" data-id="'+o.id+'"><div class="hd"><span class="tb">Τραπέζι '+esc(o.table_label)+'</span><span class="st '+o.status+'">'+ST[o.status]+'</span></div>'+
       '<div class="meta">πριν '+mins(o.created_at)+'′'+(o.waiter?' · '+esc(o.waiter):'')+'</div><ul>';
-    o.items.forEach(function(l){h+='<li><b>'+l.qty+'×</b> '+esc(l.name)+(l.note?'<i>'+esc(l.note)+'</i>':'')+'</li>'});
+    o.items.forEach(function(l){h+='<li><b>'+qt(l)+'</b> '+esc(l.name)+(l.note?'<i>'+esc(l.note)+'</i>':'')+'</li>'});
     h+='</ul>'+(o.note?'<div class="meta"><b>Σχόλιο:</b> '+esc(o.note)+'</div>':'');
     if(o.status==='ready')h+='<button class="btn pri" data-s="served" type="button" style="margin-top:8px">Σερβιρίστηκε ✓</button>';
     h+='<div class="row" style="margin-top:8px"><button class="btn sec" data-p="1" type="button" style="padding:10px;font-size:14px;margin:0">🖨 Εκτύπωση</button><button class="btn sec" data-d="1" type="button" style="padding:10px;font-size:14px;margin:0;color:var(--bad)">Διαγραφή</button></div></div>';
@@ -304,7 +323,7 @@ function openBill(table){
     if(!b.lines.length){toast('Το τραπέζι δεν έχει ανοιχτές παραγγελίες','bad');pollTables();return}
     var h='<h2>Τραπέζι '+esc(b.table)+'</h2>'+(b.pending?'<div class="pend">Υπάρχουν '+b.pending+' παραγγελίες που δεν έχουν σερβιριστεί ακόμα.</div>':'')+
       '<table class="bl"><thead><tr><th class="l">Ποσ.</th><th class="l">Πιάτο</th><th>Τιμή</th><th>Σύνολο</th></tr></thead><tbody>'+
-      b.lines.map(function(l){return '<tr><td class="q l">'+l.qty+'×</td><td class="l">'+esc(l.name)+'</td><td>'+eur(Math.round(l.price*100))+'</td><td><b>'+eur(l.total)+'</b></td></tr>'}).join('')+'</tbody></table>'+
+      b.lines.map(function(l){return '<tr><td class="q l">'+qt(l)+'</td><td class="l">'+esc(l.name)+'</td><td>'+eur(Math.round(l.price*100))+(l.unit==='kg'?'/κιλό':'')+'</td><td><b>'+eur(l.total)+'</b></td></tr>'}).join('')+'</tbody></table>'+
       '<div class="bigtot"><span>ΣΥΝΟΛΟ</span><span>'+eur(b.gross)+'</span></div>'+
       '<table class="bl small"><thead><tr><th class="l">ΦΠΑ</th><th>Καθαρή αξία</th><th>ΦΠΑ</th><th>Σύνολο</th></tr></thead><tbody>'+
       b.rates.map(function(r){return '<tr><td class="l">'+r.rate+'%</td><td>'+eur(r.net)+'</td><td>'+eur(r.vat)+'</td><td>'+eur(r.gross)+'</td></tr>'}).join('')+'</tbody></table>'+

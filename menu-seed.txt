@@ -1,4 +1,4 @@
-// Μορφή: "# Κατηγορία / Category" και "Όνομα / Name | τιμή". Γραμμές με @ είναι ρυθμίσεις.
+// Μορφή: "# Κατηγορία / Category" και "Όνομα / Name | τιμή" (με «| kg» στο τέλος: τιμή ανά κιλό). Περιγραφές και αλλεργιογόνα: menu-details.js. Γραμμές με @ είναι ρυθμίσεις.
 @name=Ψαροταβέρνα «Τα Μπαρμπούνια»
 @name_en=Fish Tavern “Ta Barbounia”
 @name_bg=Рибна таверна „Та Барбуния“
@@ -19,97 +19,99 @@
 
 # Τυριά / Cheeses
 Φέτα σαγανάκι / Feta Saganaki | 5.00
-Κεφαλοτύρι ψητό / Grilled Kefalotyri Cheese | 4.50
-Κεφαλοτύρι τηγανητό / Fried Kefalotyri Cheese | 4.50
-Φέτα / Feta Cheese | 4.00
+Κεφαλοτύρι ψητό / Grilled Kefalotyri | 4.50
+Κεφαλοτύρι τηγανητό / Fried Kefalotyri | 4.50
+Φέτα / Feta | 4.00
 
-# Σαλάτες / Salads
-Η μελιτζάνα μας / Our House Eggplant Salad | 5.00
-Αγγουροντομάτα / Cucumber and Tomato Salad | 4.00
+# Σαλάτες / Salads & Dips
+Η μελιτζάνα μας / Our Smoked Aubergine Salad | 5.00
+Αγγουροντομάτα / Cucumber & Tomato Salad | 4.00
 Μαρουλάκι / Lettuce Salad | 4.00
-Ρόκα / Arugula Salad | 5.00
-Ουγγαρέζα / Hungarian Salad (Ougareza) | 4.00
+Ρόκα / Rocket Salad | 5.00
+Ουγγαρέζα / Hungarian Salad | 4.00
 Πατζάρι / Beetroot Salad | 4.00
 Φλωρίνης / Roasted Florina Peppers | 4.00
-Χωριάτικη / Greek Salad (Horiatiki) | 8.00
+Χωριάτικη / Greek Salad | 8.00
 Σεφ / Chef's Salad | 8.00
 Τζατζίκι / Tzatziki | 4.00
-Χτυπητή / Spicy Feta Dip (Htipiti) | 4.00
+Χτυπητή / Htipiti (Spicy Feta Dip) | 4.00
 Πατατοσαλάτα / Potato Salad | 4.00
-Ταραμάς / Taramasalata (fish roe dip) | 4.00
+Ταραμάς / Taramosalata | 4.00
 Καβουροσαλάτα / Crab Salad | 8.00
 Τονοσαλάτα / Tuna Salad | 7.00
+Τα χόρτα μας / Boiled Greens (Horta) | 4.00
 
 # Ορεκτικά / Appetizers
-Φλωρίνης Γεμιστές / Stuffed Florina Peppers | 5.00
-Κολοκυθοκεφτέδες / Zucchini Fritters | 6.00
-Μπουγιουρντί / Bouyiourdi (baked feta with tomato and peppers) | 5.00
+Φλωρίνης γεμιστές / Stuffed Florina Peppers | 5.00
+Κολοκυθοκεφτέδες / Courgette Fritters | 6.00
+Μπουγιουρντί / Bouyiourdi (Baked Feta) | 5.00
 Πατάτες γεμιστές / Stuffed Potatoes | 5.00
 Μανιτάρια γεμιστά / Stuffed Mushrooms | 5.00
-Κασεροκροκέτα / Kasseri Croquette | 5.00
+Κασεροκροκέτα / Kasseri Croquettes | 5.00
 Μανιτάρι σαγανάκι / Mushroom Saganaki | 5.00
 Πατάτες στα κάρβουνα / Charcoal-Grilled Potatoes | 4.50
+Κολοκυθάκια τηγανητά / Fried Courgettes | 5.00
 Ελιές / Olives | 4.00
-Αντζούγιες / Cured Anchovies | 4.00
-Τσίρος / Tsiros (dried small fish) | 4.00
+Αντζούγιες / Anchovies | 4.00
+Τσίρος / Tsiros (Dried Small Fish) | 4.00
 Πατάτες τηγανητές / French Fries | 3.50
 Ριγανάτο σκουμπρί / Oregano Mackerel | 6.00
-Γαρίδα – σουβλάκι / Shrimp Skewer | 15.00
+Γαρίδα – σουβλάκι / Prawn Skewer | 15.00
 Ψωμάκι / Bread | 1.00
 
 # Κρεατικά / Meat
-Σνίτσελ χοιρινό με κόκκινη/άσπρη σάλτσα / Pork Schnitzel with Red or White Sauce | 9.00
-Σνίτσελ κοτόπουλο με κόκκινη/άσπρη σάλτσα / Chicken Schnitzel with Red or White Sauce | 9.00
+Σνίτσελ χοιρινό με κόκκινη ή άσπρη σάλτσα / Pork Schnitzel with Red or White Sauce | 9.00
+Σνίτσελ κοτόπουλο με κόκκινη ή άσπρη σάλτσα / Chicken Schnitzel with Red or White Sauce | 9.00
 Μπιφτέκι γεμιστό / Stuffed Bifteki | 9.00
 Σουβλάκι κοτόπουλο / Chicken Souvlaki | 8.00
 Τηγανιά με μανιτάρι / Pan-Fried Pork with Mushrooms | 8.00
-Ριγανάτο / Riganato (meat with oregano) | 8.00
+Ριγανάτο / Riganato (Oregano Pan-Fried Meat) | 8.00
 Σουβλάκι χοιρινό / Pork Souvlaki | 8.00
 Μπιφτέκια / Bifteki Patties | 8.00
-Σουτζουκάκια / Soutzoukakia (spiced meatballs) | 8.00
-Μοσχαρίσια / Beef Steak | 15.00
+Σουτζουκάκια / Soutzoukakia (Spiced Meatballs) | 8.00
 Σνίτσελ χοιρινό / Pork Schnitzel | 8.00
-Σνίτσελ Κοτόπουλο / Chicken Schnitzel | 8.00
+Σνίτσελ κοτόπουλο / Chicken Schnitzel | 8.00
+Μοσχαρίσια μπριζόλα / Beef Steak | 15.00
 Παϊδάκια / Lamb Chops | 15.00
-Χοιρινή Μπριζόλα / Pork Chop | 9.00
-Πανσέτα / Pork Belly (Panseta) | 8.00
-Λουκάνικο / Greek Sausage | 8.00
+Χοιρινή μπριζόλα / Pork Chop | 9.00
+Πανσέτα / Pork Belly | 8.00
+Λουκάνικο / Village Sausage | 8.00
 Ψαρονέφρι / Pork Tenderloin | 10.00
 Κοτόπουλο φιλέτο / Chicken Fillet | 8.00
 
 # Ψάρια / Fish
-Μπαρμπούνια (κιλό) / Red Mullet (per kilo) | 60.00
-Μπακαλιαράκια (κιλό) / Fried Cod (per kilo) | 40.00
-Γλώσσες (κιλό) / Sole (per kilo) | 50.00
-Φέτα μελοκόπι (κιλό) / Melokopi Fish Steak (per kilo) | 60.00
-Κουτσουμουράκι (κιλό) / Small Red Mullet (Koutsomoura, per kilo) | 40.00
-Γοφάρια (κιλό) / Bluefish (per kilo) | 60.00
-Μουρμούρια (κιλό) / Striped Seabream (per kilo) | 40.00
-Σαργοί (κιλό) / White Seabream (per kilo) | 60.00
-Τσιπούρες (κιλό) / Gilthead Sea Bream (per kilo) | 60.00
-Φέτα Ξιφία (κιλό) / Swordfish Steak (per kilo) | 60.00
-Φέτα Μαγιάτικο (κιλό) / Greater Amberjack Steak (per kilo) | 60.00
+Μπαρμπούνια / Red Mullet | 60.00 | kg
+Μπακαλιαράκια / Cod | 40.00 | kg
+Γλώσσες / Sole | 50.00 | kg
+Φέτα μελοκόπι / Melokopi Steak | 60.00 | kg
+Κουτσουμουράκι / Small Red Mullet | 40.00 | kg
+Γοφάρια / Bluefish | 60.00 | kg
+Μουρμούρια / Striped Seabream | 40.00 | kg
+Σαργοί / White Seabream | 60.00 | kg
+Τσιπούρες / Gilthead Sea Bream | 60.00 | kg
+Φέτα ξιφία / Swordfish Steak | 60.00 | kg
+Φέτα μαγιάτικο / Amberjack Steak | 60.00 | kg
 
 # Θαλασσινά / Seafood
 Μυδοπίλαφο / Mussel Pilaf | 10.00
-Μαρίδα (μερίδα) / Fried Picarel (portion) | 8.00
-Αθερίνα (μερίδα) / Fried Sand Smelt (portion) | 8.00
+Μαρίδα / Fried Picarel | 8.00
+Αθερίνα / Fried Sand Smelt | 8.00
 Παέλια / Paella | 10.00
-Γαύρος φιλέτο / Anchovy Fillet | 9.00
+Γαύρος φιλέτο / Anchovy Fillets | 9.00
 Γαύρος τηγανητός / Fried Anchovies | 8.00
-Γαμπάρι σαγανάκι / Shrimp Saganaki | 8.00
+Γαμπάρι σαγανάκι / Prawn Saganaki | 8.00
 Χταπόδι ψητό / Grilled Octopus | 12.00
 Χταπόδι λιαστό / Sun-Dried Octopus | 14.00
 Σουπιά τηγανητή / Fried Cuttlefish | 10.00
 Σουπιά ψητή / Grilled Cuttlefish | 10.00
-Καλαμαράκια νωπά (κιλό) / Fresh Calamari (per kilo) | 40.00
-Βάτος (μερίδα) / Skate (portion) | 10.00
+Καλαμαράκια νωπά / Fresh Calamari | 40.00 | kg
+Βάτος / Skate | 10.00
 Μακαρονάκι καραβίδα / Pasta with Langoustine | 10.00
-Γαρίδα (μερίδα) / Shrimp (portion) | 15.00
-Γαύρος γεμιστός (μερίδα) / Stuffed Anchovies (portion) | 9.00
-Γαλέος (μερίδα) / Dogfish (portion) | 15.00
-Καλαμαράκι (μερίδα) / Calamari (portion) | 9.00
-Γούνες (κιλό) / Dried Salted Fish (Gounes, per kilo) | 30.00
+Γαρίδα / Grilled Prawns | 15.00
+Γαύρος γεμιστός / Stuffed Anchovies | 9.00
+Γαλέος / Dogfish | 15.00
+Καλαμαράκι / Fried Calamari | 9.00
+Γούνες / Gounes (Dried Salted Fish) | 30.00 | kg
 Μύδια σαλάτα / Mussel Salad | 9.00
 Μύδια σαγανάκι / Mussels Saganaki | 9.00
 Μύδια τηγανητά / Fried Mussels | 9.00
@@ -120,14 +122,18 @@ Heineken / Heineken | 3.50
 Μύθος / Mythos | 3.50
 Βεργίνα / Vergina | 3.00
 Kaiser / Kaiser | 4.00
+Fisher / Fisher | 4.00
+Amstel Radler / Amstel Radler | 4.00
+Vergina Free / Vergina Free | 4.00
 
 # Ούζα / Ouzo
 Πλωμαρίου / Plomari Ouzo | 8.00
 Ούζο 7 / Ouzo 7 | 8.00
 Ούζο 12 / Ouzo 12 | 8.00
 Ούζο 15 / Ouzo 15 | 8.00
-Ούζο Mini / Mini Ouzo | 8.00
+Ούζο Mini / Ouzo Mini | 8.00
 Βαρβαγιάννη / Varvagiannis Ouzo | 8.00
+Βαρβαγιάννη Green / Varvagiannis Green | 8.00
 Μπαμπατζίμ / Babatzim Ouzo | 8.00
 
 # Τσίπουρα / Tsipouro
@@ -137,6 +143,7 @@ Kaiser / Kaiser | 4.00
 Εβρίτικο / Evritiko | 9.00
 Αποστολάκη / Apostolaki | 9.00
 Χατζόπουλος / Hatzopoulos | 9.00
+Δεκαράκι Μοσχάτου / Dekaraki Moschato | 8.00
 
 # Ρετσίνες / Retsina
 Ρακιτζή / Rakitzi | 4.50
@@ -145,18 +152,21 @@ Kaiser / Kaiser | 4.00
 Γεωργιάδη / Georgiadi | 4.00
 Εβρίτικα Κελλάρια / Evritika Kellaria | 4.00
 
-# Κρασιά / Wines
-Χύμα / House Wine (from the barrel) | 9.00
+# Κρασιά / Wine
+Χύμα 1 λίτρο / House Wine, 1 litre | 10.00
+Χύμα ½ λίτρου / House Wine, ½ litre | 5.00
 
-# Αναψυκτικά / Soft Drinks
-Coca cola / Coca-Cola | 2.00
+# Αναψυκτικά & καφέδες / Soft Drinks & Coffee
+Coca-Cola / Coca-Cola | 2.00
+Coca-Cola Zero / Coca-Cola Zero | 2.00
 Πορτοκαλάδα / Orangeade | 2.00
 Sprite / Sprite | 2.00
 Λεμονάδα / Lemonade | 2.00
 Γκαζόζα / Gazoza (Lemon Soda) | 2.00
 Σουρωτή / Souroti Sparkling Water | 2.00
-Νερό μικρό / Water (small) | 0.50
-Νερό μεγάλο / Water (large) | 1.00
+Soda / Soda | 2.00
+Νερό μικρό / Water (Small) | 0.50
+Νερό μεγάλο / Water (Large) | 1.00
 Φραπέ / Frappé | 2.00
 Ελληνικός καφές / Greek Coffee | 2.00
 Χυμός / Juice | 2.00

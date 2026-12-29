@@ -54,11 +54,12 @@ else Promise.all([
   return r.json().then(function(b){draw(b,s)});
 }).catch(function(){msg('Δεν υπάρχει σύνδεση με τον διακομιστή.')});
 
+function qt(l){return l.unit==='kg'?String(l.qty).replace('.',',')+' κιλά':l.qty+'×'}
 function draw(b,s){
   cur=s.currency||'€';
   if(!b.lines.length){msg('Το τραπέζι '+table+' δεν έχει ανοιχτές παραγγελίες.');return}
   var d=new Date(),when=d.toLocaleDateString('el-GR')+' '+d.toLocaleTimeString('el-GR',{hour:'2-digit',minute:'2-digit'});
-  var rows=b.lines.map(function(l){return '<tr><td class="q">'+l.qty+'×</td><td class="l">'+esc(l.name)+'</td><td>'+eur(Math.round(l.price*100))+'</td><td class="v">'+l.vat+'%</td><td><b>'+eur(l.total)+'</b></td></tr>'}).join('');
+  var rows=b.lines.map(function(l){return '<tr><td class="q">'+qt(l)+'</td><td class="l">'+esc(l.name)+'</td><td>'+eur(Math.round(l.price*100))+(l.unit==='kg'?'/κιλό':'')+'</td><td class="v">'+l.vat+'%</td><td><b>'+eur(l.total)+'</b></td></tr>'}).join('');
   var vat=b.rates.map(function(r){return '<tr><td class="l">'+r.rate+'%</td><td>'+eur(r.net)+'</td><td>'+eur(r.vat)+'</td><td>'+eur(r.gross)+'</td></tr>'}).join('');
   var h='<div class="sheet"><div class="top"><div class="rest">'+esc(s.name||'')+'</div><div class="addr">'+esc(s.address||'')+'</div><div class="title">ΕΝΗΜΕΡΩΤΙΚΟΣ ΛΟΓΑΡΙΑΣΜΟΣ</div></div>'+
    '<div class="meta"><span>Τραπέζι <b>'+esc(b.table)+'</b></span><span>'+esc(when)+'</span></div>'+

@@ -8,9 +8,9 @@ if (Database) db = new Database(':memory:');
 else { const { DatabaseSync } = require('node:sqlite'); db = new DatabaseSync(':memory:'); }
 db.exec(`
 CREATE TABLE categories (id INTEGER PRIMARY KEY, name TEXT);
-CREATE TABLE items (id INTEGER PRIMARY KEY, category_id INTEGER, name TEXT, available INTEGER DEFAULT 1, price REAL DEFAULT 0, vat INTEGER DEFAULT 13);
+CREATE TABLE items (id INTEGER PRIMARY KEY, category_id INTEGER, name TEXT, available INTEGER DEFAULT 1, price REAL DEFAULT 0, vat INTEGER DEFAULT 13, unit TEXT DEFAULT 'piece');
 INSERT INTO categories VALUES (1,'Ψάρια');
-INSERT INTO items VALUES (1,1,'Τσιπούρες',1,40,13),(2,1,'Γαύρος',1,8,13),(3,1,'Εξαντλημένο',0,5,13),(4,1,'Μπύρα',1,4.5,24);`);
+INSERT INTO items VALUES (1,1,'Τσιπούρες',1,40,13,'piece'),(2,1,'Γαύρος',1,8,13,'piece'),(3,1,'Εξαντλημένο',0,5,13,'piece'),(4,1,'Μπύρα',1,4.5,24,'piece'),(5,1,'Μπαρμπούνια',1,60,13,'kg');`);
 const { createOrders } = require('../orders');
 const o = createOrders(db);
 
@@ -86,6 +86,25 @@ assert.ok(!o.list().some(x => x.table_label === '7')); // τα πιάτα που
 const again = o.create({ table: '7', items: [{ id: 2, qty: 1 }] }).order; // νέο άνοιγμα τραπεζιού
 assert.equal(o.bill('7').gross, 800);
 assert.ok(again.id);
+
+// ---------- είδη με το κιλό ----------
+for (const qty of [0, -1, 21, 'abc', null, 0.0001]) assert.ok(o.create({ table: '9', items: [{ id: 5, qty }] }).error, 'Δεκτό λάθος βάρος: ' + qty);
+assert.ok(o.create({ table: '9', items: [{ id: 2, qty: 0.5 }] }).error); // μισή μερίδα δεν επιτρέπεται
+const k = o.create({ table: '9', items: [{ id: 5, qty: 0.42 }] }).order;
+assert.equal(k.items[0].qty, 0.42); assert.equal(k.items[0].unit, 'kg');
+assert.equal(o.bill('9').gross, 2520); // 0,420 × 60 €
+// «09» είναι το ίδιο τραπέζι με το «9», και τα βάρη αθροίζονται χωρίς σφάλμα δεκαδικών
+o.create({ table: '09', items: [{ id: 5, qty: 0.1 }, { id: 2, qty: 1 }] });
+bl = o.bill('9');
+assert.equal(bl.orderIds.length, 2);
+assert.equal(bl.lines.find(l => l.unit === 'kg').qty, 0.52);
+assert.equal(bl.gross, 3120 + 800);
+assert.equal(o.create({ table: '10', items: [{ id: 2, qty: 1 }] }).order.table_label, '10');
+assert.equal(o.create({ table: 'Βεράντα 02', items: [{ id: 2, qty: 1 }] }).order.table_label, 'Βεράντα 02');
+// ανοιχτή παραγγελία «07» από παλιά έκδοση γίνεται «7» στην εκκίνηση
+db.prepare("INSERT INTO orders(table_label, created_at, updated_at) VALUES('007', ?, ?)").run(Date.now(), Date.now());
+createOrders(db);
+assert.equal(db.prepare("SELECT COUNT(*) n FROM orders WHERE table_label = '007'").get().n, 0);
 
 // καθαρισμός παλιών
 db.exec(`UPDATE orders SET created_at = 1`);

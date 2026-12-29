@@ -58,18 +58,20 @@ else Promise.all([
 }).catch(function(){msg('Δεν υπάρχει σύνδεση με τον διακομιστή.')});
 
 var STN={new:'Νέα',preparing:'Σε εξέλιξη',ready:'Έτοιμη',served:'Σερβιρίστηκε',cancelled:'Ακυρώθηκε'};
+function qt(l){return l.unit==='kg'?String(l.qty).replace('.',',')+' κιλά':l.qty+'×'}
+function pcs(a){return a.reduce(function(n,l){return n+(l.unit==='kg'?1:l.qty)},0)}
 function draw(o,name){
   var d=new Date(o.created_at),fmtD=d.toLocaleDateString('el-GR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}),fmtT=d.toLocaleTimeString('el-GR',{hour:'2-digit',minute:'2-digit'});
   var groups=[],idx={};
   o.items.forEach(function(l){var c=l.category||'';if(!(c in idx)){idx[c]=groups.length;groups.push({c:c,l:[]})}groups[idx[c]].l.push(l)});
-  var n=o.items.reduce(function(a,l){return a+l.qty},0);
+  var n=pcs(o.items);
   var h='<div class="sheet"><div class="top"><div><div class="rest">'+esc(name)+'</div><div class="title">ΠΑΡΑΓΓΕΛΙΑ ΚΟΥΖΙΝΑΣ</div></div><div class="no">Νο '+o.id+'</div></div>'+
     '<div class="tableBox"><small>ΤΡΑΠΕΖΙ</small><b>'+esc(o.table_label)+'</b></div>'+
     '<div class="meta"><div><b>Ημερομηνία:</b>'+esc(fmtD)+'</div><div><b>Ώρα:</b>'+esc(fmtT)+'</div>'+
     '<div><b>Σερβιτόρος:</b>'+esc(o.waiter||'—')+'</div><div><b>Σύνολο:</b>'+n+(n===1?' τεμάχιο':' τεμάχια')+'</div></div>';
   groups.forEach(function(g){
     if(groups.length>1||g.c)h+='<div class="cat">'+esc(g.c||'Λοιπά')+'</div>';
-    g.l.forEach(function(l){h+='<div class="line"><span class="box"></span><span class="q">'+l.qty+'×</span><span class="n">'+esc(l.name)+(l.note?'<i>'+esc(l.note)+'</i>':'')+'</span></div>'});
+    g.l.forEach(function(l){h+='<div class="line"><span class="box"></span><span class="q">'+qt(l)+'</span><span class="n">'+esc(l.name)+(l.note?'<i>'+esc(l.note)+'</i>':'')+'</span></div>'});
   });
   if(o.note)h+='<div class="onote"><small>ΣΧΟΛΙΟ ΠΑΡΑΓΓΕΛΙΑΣ</small><div>'+esc(o.note)+'</div></div>';
   h+='<div class="foot"><span>Κατάσταση: '+esc(STN[o.status]||o.status)+'</span><span>Εκτυπώθηκε '+esc(new Date().toLocaleString('el-GR'))+'</span></div></div>';
