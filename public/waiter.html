@@ -72,7 +72,7 @@ input:focus,textarea:focus{outline:none;border-color:var(--sea2)}
 .bl.small td,.bl.small th{font-size:13px;padding:5px 4px}.bigtot{display:flex;justify-content:space-between;align-items:baseline;font:800 24px system-ui;margin:10px 0;padding:10px 0;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink)}
 .pend{background:#fff3cd;color:#664d03;border-radius:10px;padding:9px 12px;font-weight:600;font-size:14px;margin:8px 0}.tbc{cursor:pointer}.tbc .tot{font:800 22px system-ui;color:var(--sea)}
 .svc{display:flex;gap:6px;margin-bottom:8px}.svc button{flex:1;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:12px;font:700 16px system-ui;color:var(--sea)}.svc button.on{background:var(--sea);color:#fff;border-color:var(--sea)}.pack{display:inline-block;background:var(--gold);color:#fff;border-radius:8px;padding:1px 8px;font:700 12px system-ui}
-.tabs button{padding:10px 2px;font-size:14px}
+.tabs button{padding:10px 1px;font-size:13.5px}
 [hidden]{display:none!important}.kgs{display:flex;flex-direction:column;gap:6px;align-items:flex-end}.kgr{display:flex;align-items:center;gap:6px}.kgr button,.addkg{width:38px;height:38px;border-radius:10px;border:0;font:700 20px system-ui;background:var(--sea);color:#fff}.kgr button{background:#e9e2d2;color:var(--bad);font-size:15px}
 .split{border:1px solid var(--line);background:#fff;color:var(--sea);border-radius:10px;padding:8px 10px;font:600 13px system-ui;margin-top:8px}
 .plan{position:relative;width:100%;max-width:760px;aspect-ratio:1/1;margin:0 auto 12px;background:#fff;border:1.5px solid var(--line);border-radius:16px}
@@ -95,7 +95,7 @@ input:focus,textarea:focus{outline:none;border-color:var(--sea2)}
 <body>
 <header>
   <h1><span>Παραγγελίες · Σερβιτόρος</span><button id="out" type="button">Έξοδος</button></h1>
-  <div class="tabs"><button id="tNew" class="on" type="button">Νέα παραγγελία</button><button id="tAct" type="button">Ενεργές <span id="nAct" class="badge" hidden></span></button><button id="tBill" type="button">Τραπέζια <span id="nBill" class="badge" hidden></span></button><button id="tRes" type="button">Κρατήσεις</button></div>
+  <div class="tabs"><button id="tNew" class="on" type="button">Νέα παραγγελία</button><button id="tAct" type="button">Ενεργές <span id="nAct" class="badge" hidden></span></button><button id="tBill" type="button">Λογαριασμοί <span id="nBill" class="badge" hidden></span></button><button id="tRes" type="button">Κρατήσεις</button></div>
 </header>
 <main>
   <section id="vNew">
@@ -137,7 +137,7 @@ input:focus,textarea:focus{outline:none;border-color:var(--sea2)}
 var $=function(s){return document.querySelector(s)};
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 var ST={new:'Στάλθηκε',preparing:'Ετοιμάζεται',ready:'ΕΤΟΙΜΗ',served:'Σερβιρίστηκε',cancelled:'Ακυρώθηκε'};
-var cur='€',tablesList=[],floor=[],resToday=[],resv=[],mine={},prevOrders=null,cats=[],cart=[],lineNo=0,curCat='all',query='',tab='new',orders=[],seenReady=null,pollT=null,clientId=null,service='dine_in';
+var cur='€',tablesList=[],floor=[],resToday=[],resv=[],mine={},prevOrders=null,cats=[],cart=[],lineNo=0,curCat='all',query='',tab='new',orders=[],seenReady=null,pollT=null,clientId=null,service='dine_in',draftOn=false;
 var store={get:function(k){try{return localStorage.getItem(k)||''}catch(e){return ''}},set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 var waiter=store.get('waiterName');
 
@@ -145,7 +145,7 @@ function api(url,opt){
   opt=opt||{};opt.headers={'Content-Type':'application/json'};opt.credentials='same-origin';
   return fetch(url,opt).then(function(r){
     if(r.status===401){showLogin();throw new Error('auth')}
-    return r.json().catch(function(){return{}}).then(function(d){if(!r.ok){var e=new Error(d.error||'Σφάλμα');e.arrived=!!d.arrived;e.occupied=!!d.occupied;throw e}return d});
+    return r.json().catch(function(){return{}}).then(function(d){if(!r.ok){var e=new Error(d.error||'Σφάλμα');e.arrived=!!d.arrived;e.occupied=!!d.occupied;e.conflict=!!d.conflict;throw e}return d});
   },function(){var e=new Error('Δεν υπάρχει σύνδεση. Δοκιμάστε ξανά.');e.net=true;throw e});
 }
 function toast(msg,kind){var t=$('#toast');t.textContent=msg;t.className='toast '+(kind||'');t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(function(){t.style.display='none'},kind==='ready'?6000:3000)}
@@ -225,8 +225,20 @@ $('#menu').addEventListener('click',function(e){
   if(navigator.vibrate)navigator.vibrate(10);
   drawMenu();
 });
+/* Η παραγγελία που γράφεται κρατιέται στη συσκευή μέχρι να σταλεί, ώστε να μη χάνεται αν κλείσει η σελίδα. */
+function saveDraft(){
+  store.set('draft',cart.length||$('#table').value.trim()||$('#onote').value?JSON.stringify({cart:cart,table:$('#table').value,note:$('#onote').value,service:service,clientId:clientId}):'');
+}
+function loadDraft(){
+  var d;try{d=JSON.parse(store.get('draft')||'null')}catch(e){d=null}
+  if(!d||!Array.isArray(d.cart)||cart.length||$('#table').value)return;
+  cart=d.cart.filter(function(l){return l&&findItem(l.id)});lineNo=cart.reduce(function(m,l){return Math.max(m,l.k)},lineNo);
+  setService(d.service==='takeaway_delivery'?d.service:'dine_in');$('#table').value=d.table||'';$('#onote').value=d.note||'';clientId=d.clientId||null;drawMenu();
+}
+$('#table').addEventListener('input',saveDraft);$('#onote').addEventListener('input',saveDraft);
 function cartCount(){return cart.reduce(function(n,l){return n+(l.kg?(l.raw.trim()?1:0):l.qty)},0)}
 function drawBar(){
+  if(draftOn)saveDraft();
   var n=cartCount(),b=$('#review');
   $('#bar').style.display=tab==='new'?'':'none';
   b.disabled=!n;b.textContent=n?('Έλεγχος & αποστολή · '+n+(n===1?' πιάτο':' πιάτα')):'Προσθέστε πιάτα';
@@ -238,7 +250,7 @@ function setService(v){
   Array.prototype.forEach.call(document.querySelectorAll('#svc button'),function(b){b.classList.toggle('on',b.dataset.v===v)});
   $('#table').placeholder=p?'Όνομα πελάτη (π.χ. Νίκος)':'Τραπέζι (π.χ. 7)';
 }
-$('#svc').addEventListener('click',function(e){var b=e.target.closest('button');if(b)setService(b.dataset.v)});
+$('#svc').addEventListener('click',function(e){var b=e.target.closest('button');if(b){setService(b.dataset.v);saveDraft()}});
 
 /* ---------- έλεγχος & αποστολή ---------- */
 function drawLines(){
@@ -270,14 +282,14 @@ $('#lines').addEventListener('click',function(e){
 $('#lines').addEventListener('input',function(e){
   var l=lineBy(e.target.closest('.line').dataset.k);if(!l)return;
   if(e.target.dataset.kg)setKg(e.target,l.id);
-  else if(e.target.dataset.n)l.note=e.target.value;
+  else if(e.target.dataset.n){l.note=e.target.value;saveDraft()}
 });
 function uid(){return(window.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(16).slice(2)}
 $('#send').addEventListener('click',function(){
   dropEmptyKg();var btn=this,items=cart.map(function(l){return{id:l.id,qty:l.qty,note:l.note}});
   if(!items.length){$('#serr').textContent='Η παραγγελία είναι κενή.';return}
   var bk=badKg();if(bk){$('#serr').textContent='Ελέγξτε τα κιλά: '+bk+' (π.χ. 0,420)';return}
-  clientId=clientId||uid(); // ίδιο id σε επαναλήψεις → δεν διπλογράφεται
+  clientId=clientId||uid();saveDraft(); // ίδιο id σε επαναλήψεις → δεν διπλογράφεται
   btn.disabled=true;btn.textContent='Αποστολή…';$('#serr').textContent='';
   api('/api/staff/orders',{method:'POST',body:JSON.stringify({table:$('#table').value.trim(),items:items,note:$('#onote').value,waiter:waiter,clientId:clientId,service:service})})
   .then(function(){
@@ -286,7 +298,7 @@ $('#send').addEventListener('click',function(){
   })
   .catch(function(er){
     if(er.message==='auth')return;
-    if(er.arrived)clientId=null; // η πρώτη αποστολή πέρασε· η επόμενη είναι νέα παραγγελία
+    if(er.arrived)clientId=null,saveDraft(); // η πρώτη αποστολή πέρασε· η επόμενη είναι νέα παραγγελία
     $('#serr').textContent=er.net?'Δεν υπάρχει σύνδεση. Η παραγγελία δεν χάθηκε — πατήστε ξανά «Αποστολή».':er.message;
   })
   .then(function(){btn.disabled=false;btn.textContent='Αποστολή στην κουζίνα'});
@@ -380,7 +392,7 @@ function drawTables(){
 }
 $('#tables').addEventListener('click',function(e){var c=e.target.closest('.tbc');if(c)openBill(c.dataset.t)});
 $('#plan').addEventListener('click',function(e){var b=e.target.closest('.pt');if(!b)return;if(openT(b.dataset.t))openBill(b.dataset.t);else openFree(b.dataset.t)});
-function orderFor(table){shut();setService((openT(table)||{}).takeaway?'takeaway_delivery':'dine_in');$('#table').value=table;setTab('new');window.scrollTo(0,0)}
+function orderFor(table){shut();setService((openT(table)||{}).takeaway?'takeaway_delivery':'dine_in');$('#table').value=table;saveDraft();setTab('new');window.scrollTo(0,0)}
 function resLines(table){return resToday.filter(function(x){return x.table_label===table}).map(function(x){return '<div class="pend">📅 '+x.time+' · '+esc(x.name)+' · '+x.people+' άτομα</div>'}).join('')}
 function openFree(table){
   sheet('<h2>Τραπέζι '+esc(table)+' · Ελεύθερο</h2>'+resLines(table)+'<button class="btn pri" id="fo" type="button">Νέα παραγγελία</button><button class="btn sec" id="fr" type="button">Νέα κράτηση</button><button class="btn sec" id="fb" type="button">Πίσω</button>');
@@ -397,7 +409,7 @@ function openBill(table){
       '<div class="row"><button class="btn sec" id="bnew" type="button" style="margin:0">+ Παραγγελία</button><button class="btn sec" id="bmove" type="button" style="margin:0">Μεταφορά / ένωση</button></div>'+
       '<button class="btn sec" id="bask" type="button">'+(asked?'Δεν θέλει πια λογαριασμό':'Θέλει λογαριασμό')+'</button>'+
       (b.lines.length?billRows(b.lines):'')+
-      (b.payments.length?'<table class="bl small"><tbody>'+b.payments.map(function(p){return '<tr><td class="l">Πληρώθηκαν '+new Date(p.at).toLocaleTimeString('el-GR',{hour:'2-digit',minute:'2-digit'})+(p.by?' · '+esc(p.by):'')+'</td><td>'+eur(p.gross)+' <button class="split" style="margin:0" type="button" data-pp="'+p.id+'">🖨</button></td></tr>'}).join('')+'</tbody></table>':'')+
+      (b.payments.length?'<table class="bl small"><tbody>'+b.payments.map(function(p){return '<tr><td class="l">Πληρώθηκαν '+new Date(p.at).toLocaleTimeString('el-GR',{hour:'2-digit',minute:'2-digit'})+(p.by?' · '+esc(p.by):'')+'</td><td>'+eur(p.gross)+' <button class="split" style="margin:0" type="button" data-pp="'+p.id+'">🖨</button> <button class="split" style="margin:0;color:var(--bad)" type="button" data-pu="'+p.id+'">Αναίρεση</button></td></tr>'}).join('')+'</tbody></table>':'')+
       '<div class="bigtot"><span>'+(b.payments.length?'ΥΠΟΛΟΙΠΟ':'ΣΥΝΟΛΟ')+'</span><span>'+eur(b.gross)+'</span></div>'+
       (b.rates.length?'<table class="bl small"><thead><tr><th class="l">ΦΠΑ</th><th>Καθαρή αξία</th><th>ΦΠΑ</th><th>Σύνολο</th></tr></thead><tbody>'+b.rates.map(function(r){return '<tr><td class="l">'+r.rate+'%</td><td>'+eur(r.net)+'</td><td>'+eur(r.vat)+'</td><td>'+eur(r.gross)+'</td></tr>'}).join('')+'</tbody></table>':'')+
       '<div class="meta" style="margin:6px 0">Οι τιμές περιλαμβάνουν ΦΠΑ. Ενημερωτικός λογαριασμός, όχι φορολογικό παραστατικό.</div>'+
@@ -409,6 +421,7 @@ function openBill(table){
     $('#bask').onclick=function(){post('/api/staff/tables/ask-bill',{table:b.table,on:!asked}).then(pollTables).then(shut).catch(oops)};
     $('#bclose').onclick=function(){closeTable(b.table,!!b.pending)};
     if(b.lines.length){$('#bsplit').onclick=function(){openSplit(b)};$('#bprint').onclick=function(){window.open('/bill?table='+encodeURIComponent(b.table)+'&print=1','_blank')}}
+    Array.prototype.forEach.call(document.querySelectorAll('[data-pu]'),function(x){x.onclick=function(){if(!confirm('Να αναιρεθεί η πληρωμή; Τα πιάτα γυρίζουν στον λογαριασμό.'))return;x.disabled=true;post('/api/staff/payments/'+x.dataset.pu+'/undo',{by:waiter}).then(function(){toast('Η πληρωμή αναιρέθηκε','');pollTables();return openBill(b.table)}).catch(function(er){x.disabled=false;oops(er)})}});
     Array.prototype.forEach.call(document.querySelectorAll('[data-pp]'),function(x){x.onclick=function(){window.open('/bill?payment='+x.dataset.pp+'&print=1','_blank')}});
   }).catch(oops);
 }
@@ -469,7 +482,8 @@ function loadRes(){
   return api('/api/staff/reservations?day='+d).then(function(r){if($('#rday').value!==d)return;resv=r.reservations;drawRes()}).catch(oops);
 }
 function drawRes(){
-  $('#reslist').innerHTML=resv.map(function(x){
+  $('#reslist').innerHTML=resv.filter(function(x){return !x.deleted_at}).concat(resv.filter(function(x){return x.deleted_at})).map(function(x){
+    if(x.deleted_at)return '<div class="ord" style="border-color:var(--bad);padding:10px 12px"><s>'+x.time+' · '+esc(x.name)+' · '+x.people+' άτομα'+(x.table_label?' · Τραπέζι '+esc(x.table_label):'')+'</s><div class="meta" style="color:var(--bad)">Διαγράφηκε από: '+esc(x.deleted_by||'—')+' · '+new Date(x.deleted_at).toLocaleString('el-GR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</div></div>';
     return '<div class="ord" data-r="'+x.id+'"><div class="hd"><span class="tb">'+x.time+' · '+esc(x.name)+'</span></div><div class="meta" style="font-size:15px">'+x.people+' άτομα · '+(x.table_label?'Τραπέζι '+esc(x.table_label):'Χωρίς τραπέζι')+(x.phone?' · <a href="tel:'+esc(x.phone.replace(/[^+\d]/g,''))+'">'+esc(x.phone)+'</a>':'')+'</div>'+(x.note?'<div class="pend">'+esc(x.note)+'</div>':'')+
       '<div class="row" style="margin-top:8px"><button class="btn sec" data-e="1" type="button" style="padding:10px;font-size:14px;margin:0">Αλλαγή</button><button class="btn sec" data-x="1" type="button" style="padding:10px;font-size:14px;margin:0;color:var(--bad)">Διαγραφή</button></div></div>'}).join('')||'<div class="empty">Δεν υπάρχουν κρατήσεις για αυτή την ημέρα.</div>';
 }
@@ -479,7 +493,7 @@ $('#reslist').addEventListener('click',function(e){
   var b=e.target.closest('button');if(!b)return;var id=Number(b.closest('[data-r]').dataset.r),x=resv.filter(function(q){return q.id===id})[0];if(!x)return;
   if(b.dataset.e)return resForm(x);
   if(!confirm('Να διαγραφεί η κράτηση '+x.time+' · '+x.name+';'))return;
-  api('/api/staff/reservations/'+id,{method:'DELETE'}).then(function(){loadRes();pollTables()}).catch(oops);
+  post('/api/staff/reservations/'+id,{by:waiter},'DELETE').then(function(){loadRes();pollTables()}).catch(oops);
 });
 function resForm(x,table,day){
   x=x||{day:day,time:'',name:'',phone:'',people:'',table_label:table||'',note:''};
@@ -491,7 +505,9 @@ function resForm(x,table,day){
   $('#rback').onclick=shut;
   $('#rf').onsubmit=function(e){
     e.preventDefault();var sb=this.querySelector('[type=submit]');if(sb.disabled)return;sb.disabled=true;$('#rerr').textContent='';
-    post('/api/staff/reservations'+(x.id?'/'+x.id:''),{day:$('#r-day').value,time:$('#r-time').value,name:$('#r-name').value,people:$('#r-people').value,phone:$('#r-phone').value,table:$('#r-table').value,note:$('#r-note').value},x.id?'PUT':'POST')
+    var body={day:$('#r-day').value,time:$('#r-time').value,name:$('#r-name').value,people:$('#r-people').value,phone:$('#r-phone').value,table:$('#r-table').value,note:$('#r-note').value};
+    function put(){return post('/api/staff/reservations'+(x.id?'/'+x.id:''),body,x.id?'PUT':'POST')}
+    put().catch(function(er){if(er.conflict&&confirm(er.message+' Να αποθηκευτεί και αυτή;')){body.force=true;return put()}throw er})
     .then(function(r){shut();$('#rday').value=r.reservation.day;toast('Η κράτηση αποθηκεύτηκε','');setTab('res');loadRes();pollTables()}).catch(function(er){sb.disabled=false;if(er.message!=='auth')$('#rerr').textContent=er.message});
   };
 }
@@ -501,7 +517,7 @@ $('#tRes').addEventListener('click',function(){setTab('res');loadRes()});
 // ενημέρωση εφαρμογής μόνο όταν δεν υπάρχει παραγγελία σε εξέλιξη ή ανοιχτό παράθυρο
 window.PWA_CAN_RELOAD=function(){return cartCount()===0&&!$('#bg').classList.contains('on')&&!$('#bbg').classList.contains('on')&&!$('#login').classList.contains('on')&&document.activeElement.tagName!=='INPUT'&&document.activeElement.tagName!=='TEXTAREA'};
 function start(){
-  loadMenu().catch(function(){toast('Δεν φορτώθηκε ο κατάλογος','bad')});
+  loadMenu().then(function(){if(!draftOn){loadDraft();draftOn=true}}).catch(function(){toast('Δεν φορτώθηκε ο κατάλογος','bad')});
   poll();pollTables();clearInterval(pollT);pollT=setInterval(function(){if(!document.hidden){poll();pollTables();if(tab==='res')loadRes()}},5000);
 }
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&$('#login').className.indexOf('on')<0){poll();loadMenu().catch(function(){})}});

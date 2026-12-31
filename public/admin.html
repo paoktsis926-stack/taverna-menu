@@ -405,8 +405,8 @@ $('#pgo').onclick=async()=>{
   try{const r=await api('/admin/bulk-price','POST',{category_id:cid?+cid:null,percent:p,step:+$('#pst').value});alert(`Ενημερώθηκαν ${r.updated} τιμές.`);$('#pp').value='';load()}catch(x){$('#pe').textContent=x.message}};
 
 function stats(){
-  const by={},ln={el:0,en:0};ST.rows.forEach(r=>{by[r.day]=(by[r.day]||0)+r.n;ln[r.lang]+=r.n});
-  $('#ss').innerHTML=[[views(1),'Σήμερα'],[views(7),'7 ημέρες'],[views(30),'30 ημέρες'],[ST.total,'Σύνολο'],[ln.en,'Αγγλικά (30 ημ.)']].map(([n,l])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
+  const by={},ln={el:0,en:0,bg:0,tr:0};ST.rows.forEach(r=>{by[r.day]=(by[r.day]||0)+r.n;ln[r.lang]+=r.n});
+  $('#ss').innerHTML=[[views(1),'Σήμερα'],[views(7),'7 ημέρες'],[views(30),'30 ημέρες'],[ST.total,'Σύνολο'],[ln.en,'Αγγλικά (30 ημ.)'],[ln.bg,'Βουλγαρικά (30 ημ.)'],[ln.tr,'Τουρκικά (30 ημ.)']].map(([n,l])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
   const days=[...Array(14)].map((_,i)=>new Date(Date.now()-(13-i)*864e5).toISOString().slice(0,10));
   const max=Math.max(1,...days.map(d=>by[d]||0));
   $('#chart').innerHTML=days.map(d=>`<div class="bar"><b>${by[d]||0}</b><i style="height:${(by[d]||0)/max*100}%"></i><small>${d.slice(8)}/${d.slice(5,7)}</small></div>`).join('')}

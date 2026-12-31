@@ -24,7 +24,11 @@ delete process.env.RAILWAY_VOLUME_MOUNT_PATH;
     // μετονομασία: ακολουθεί η κράτηση· ανοιχτό τραπέζι δεν αλλάζει
     t = f.list(); assert.ok(f.save([{ ...t[0], label: '5' }, t[1]]).tables); assert.equal(f.day('2027-01-02')[1].table_label, '5');
     assert.equal(f.save([f.list()[0]]).code, 409); assert.equal(f.list().length, 2);
-    assert.ok(f.removeReservation(r.id).ok); assert.equal(f.removeReservation(r.id).code, 404);
+    // ίδιο τραπέζι και ώρα → ειδοποίηση, αποθηκεύεται μόνο με επιβεβαίωση
+    const same = { ...R, table: '5', name: 'Ελένη' };
+    assert.ok(f.saveReservation(null, same).conflict); assert.ok(f.saveReservation(null, { ...same, time: '14:00' }).reservation); assert.ok(f.saveReservation(null, { ...same, force: true }).reservation);
+    assert.ok(f.saveReservation(r.id, { ...R, table: '5', people: 7, force: true }).reservation);
+    assert.ok(f.removeReservation(r.id, 'Μαρία').ok); assert.equal(f.day('2027-01-02').find(x => x.id === r.id).deleted_by, 'Μαρία'); assert.ok(f.saveReservation(r.id, R).error); assert.equal(f.removeReservation(r.id).code, 404);
     // κατάλογος A3: οι τιμές της βάσης, σελίδες πολλαπλάσιο του 4, και στις 4 γλώσσες
     const press = require('../press-pdf'), { PDFDocument } = require('pdf-lib');
     for (const l of press.LANGS) {

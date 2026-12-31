@@ -78,6 +78,8 @@ CREATE TABLE IF NOT EXISTS payments (
 CREATE INDEX IF NOT EXISTS idx_payments_table ON payments(table_label);
 CREATE TABLE IF NOT EXISTS table_state (table_label TEXT PRIMARY KEY, bill_at INTEGER);
 `);
+  if (!colsOf('payments').includes('cancelled_at')) db.exec('ALTER TABLE payments ADD COLUMN cancelled_at INTEGER');
+  if (!colsOf('payments').includes('cancelled_by')) db.exec("ALTER TABLE payments ADD COLUMN cancelled_by TEXT DEFAULT ''");
 
   for (const o of db.prepare("SELECT id, table_label FROM orders WHERE closed_at IS NULL AND table_label LIKE '0%'").all()) {
     const t = tableLabel(o.table_label);
@@ -242,7 +244,7 @@ CREATE TABLE IF NOT EXISTS table_state (table_label TEXT PRIMARY KEY, bill_at IN
   const openOrders = db.prepare("SELECT * FROM orders WHERE table_label = ? AND closed_at IS NULL AND status != 'cancelled' ORDER BY created_at, id");
   const openTablesQ = db.prepare("SELECT table_label, MIN(created_at) AS since FROM orders WHERE closed_at IS NULL AND status != 'cancelled' GROUP BY table_label ORDER BY since");
   const closeQ = db.prepare("UPDATE orders SET closed_at = ?, updated_at = ?, status = CASE WHEN status IN ('new','preparing','ready') THEN 'served' ELSE status END, st_kitchen = CASE WHEN st_kitchen IS NULL OR status = 'cancelled' THEN st_kitchen ELSE 'served' END, st_bar = CASE WHEN st_bar IS NULL OR status = 'cancelled' THEN st_bar ELSE 'served' END WHERE table_label = ? AND closed_at IS NULL");
-  const openPays = db.prepare('SELECT * FROM payments WHERE table_label = ? AND closed_at IS NULL ORDER BY id');
+  const openPays = db.prepare('SELECT * FROM payments WHERE table_label = ? AND closed_at IS NULL AND cancelled_at IS NULL ORDER BY id');
   const getPay = db.prepare('SELECT * FROM payments WHERE id = ?');
   const cents = x => Math.round((Number(x) || 0) * 100);
 
@@ -339,6 +341,21 @@ CREATE TABLE IF NOT EXISTS table_state (table_label TEXT PRIMARY KEY, bill_at IN
       return { payment: payOut(getPay.get(Number(r.lastInsertRowid))) };
     } catch (e) { try { db.exec('ROLLBACK'); } catch {} throw e; }
   }
+  // Αναίρεση: τα πιάτα γυρίζουν στον λογαριασμό. Η εγγραφή μένει στη βάση με το ποιος και πότε.
+  function undoPay(id, by) {
+    const p = getPay.get(id);
+    if (!p) return { error: 'Η πληρωμή δεν βρέθηκε.', code: 404 };
+    if (p.closed_at) return { error: 'Το τραπέζι έχει κλείσει.', code: 409 };
+    if (p.cancelled_at) return { ok: true };
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const up = db.prepare('UPDATE order_items SET paid_qty = MAX(0, ROUND(paid_qty - ?, 3)) WHERE id = ?');
+      for (const [line, q] of JSON.parse(p.alloc)) up.run(q, line);
+      db.prepare('UPDATE payments SET cancelled_at = ?, cancelled_by = ? WHERE id = ?').run(Date.now(), clean(by, 30), id);
+      db.exec('COMMIT');
+    } catch (e) { try { db.exec('ROLLBACK'); } catch {} throw e; }
+    return { ok: true };
+  }
   const payment = id => { const p = getPay.get(id); return p ? payOut(p) : null; };
 
   function closeTable(table, force) {
@@ -356,7 +373,7 @@ CREATE TABLE IF NOT EXISTS table_state (table_label TEXT PRIMARY KEY, bill_at IN
     return { ok: true, bill: b };
   }
 
-  return { validate, create, list, get, setStatus, remove, cancelledSince, history, cleanup, bill, openTables, closeTable, askBill, moveTable, pay, payment };
+  return { validate, create, list, get, setStatus, remove, cancelledSince, history, cleanup, bill, openTables, closeTable, askBill, moveTable, pay, undoPay, payment };
 }
 
 // Σύνδεση με το express. ctx: { sign, getCookie, safeEq, attempts, adminAuthed, adminPassword, staffPassword, pub, path }
@@ -419,7 +436,7 @@ function mountOrders(app, db, ctx) {
   });
   const tableParam = v => floor.canon(tableLabel(v));
   const send = (res, r) => (r.error ? res.status(r.code || 400).json(r) : res.json(r));
-  app.get('/api/staff/tables', guard, (req, res) => res.json({ now: Date.now(), tables: core.openTables(), floor: floor.list(), reservations: floor.day(String(req.query.day || '')) }));
+  app.get('/api/staff/tables', guard, (req, res) => res.json({ now: Date.now(), tables: core.openTables(), floor: floor.list(), reservations: floor.day(String(req.query.day || '')).filter(r => !r.deleted_at) }));
   app.get('/api/staff/bill', guard, (req, res) => {
     const t = tableParam(req.query.table);
     if (!t) return res.status(400).json({ error: 'Λείπει το τραπέζι.' });
@@ -435,11 +452,12 @@ function mountOrders(app, db, ctx) {
   app.post('/api/staff/tables/ask-bill', guard, (req, res) => send(res, core.askBill(tableParam(req.body && req.body.table), !!(req.body && req.body.on))));
   app.post('/api/staff/tables/move', guard, (req, res) => { const b = req.body || {}; send(res, core.moveTable(tableParam(b.from), tableParam(b.to), !!b.merge)); });
   app.post('/api/staff/pay', guard, (req, res) => { const b = req.body || {}; send(res, core.pay(tableParam(b.table), b.lines, b.by, b.clientId)); });
+  app.post('/api/staff/payments/:id/undo', guard, (req, res) => send(res, core.undoPay(Number(req.params.id), req.body && req.body.by)));
   app.get('/api/staff/payments/:id', guard, (req, res) => { const p = core.payment(Number(req.params.id)); if (!p) return res.status(404).json({ error: 'Η πληρωμή δεν βρέθηκε.' }); res.json(p); });
   app.get('/api/staff/reservations', guard, (req, res) => res.json({ reservations: floor.day(String(req.query.day || '')) }));
   app.post('/api/staff/reservations', guard, (req, res) => send(res, floor.saveReservation(null, req.body)));
   app.put('/api/staff/reservations/:id', guard, (req, res) => send(res, floor.saveReservation(Number(req.params.id), req.body)));
-  app.delete('/api/staff/reservations/:id', guard, (req, res) => send(res, floor.removeReservation(Number(req.params.id))));
+  app.delete('/api/staff/reservations/:id', guard, (req, res) => send(res, floor.removeReservation(Number(req.params.id), req.body && req.body.by)));
   app.get('/bar', (req, res) => res.sendFile(ctx.path.join(ctx.pub, 'bar.html')));
   app.get('/bill', (req, res) => res.sendFile(ctx.path.join(ctx.pub, 'bill.html')));
   app.get('/waiter', (req, res) => res.sendFile(ctx.path.join(ctx.pub, 'waiter.html')));

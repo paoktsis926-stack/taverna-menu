@@ -164,6 +164,9 @@ assert.equal(pay1.payment.gross, 1400 + 2700);
 assert.ok(o.pay('40', [{ key: kb.key, qty: 4 }], 'Μαρία', 'pay-00000001').duplicate); // διπλό πάτημα δεν χρεώνει δύο φορές
 q = o.bill('40'); assert.equal(q.gross, 1600 + 1800); assert.equal(q.paid, 4100); assert.equal(q.gross + q.paid, full40);
 assert.equal(o.remove(p40.id).code, 409); // έχει πληρωμένα
+const pUndo = o.pay('40', [{ key: q.lines.find(l => l.name === 'Γαύρος').key, qty: 1 }]).payment; // λάθος πληρωμή → αναίρεση
+assert.equal(o.bill('40').gross, 3400 - 800); assert.ok(o.undoPay(pUndo.id, 'Μαρία').ok); assert.ok(o.undoPay(pUndo.id, 'Μαρία').ok);
+assert.equal(o.bill('40').gross, 3400); assert.equal(o.bill('40').paid, 4100); assert.equal(o.undoPay(9999).code, 404);
 assert.equal(o.payment(pay1.payment.id).rates.reduce((a, r) => a + r.gross, 0), 4100);
 
 // ---------- μεταφορά και ένωση ----------
@@ -179,7 +182,7 @@ for (const id of o.bill('42').orderIds) { o.setStatus(id, 'ready'); o.setStatus(
 assert.equal(o.openTables().find(t => t.table === '42').state, 'served');
 assert.ok(o.askBill('42', true).ok); assert.equal(o.openTables().find(t => t.table === '42').state, 'bill');
 assert.equal(o.askBill('77', true).code, 404);
-assert.ok(o.closeTable('42').ok);
+assert.ok(o.closeTable('42').ok); assert.equal(o.undoPay(pay1.payment.id).code, 409);
 o.create({ table: '42', items: [{ id: 2, qty: 1 }] });
 assert.equal(o.bill('42').paid, 0); assert.equal(o.openTables().find(t => t.table === '42').state, 'waiting'); // καθαρό τραπέζι μετά το κλείσιμο
 
