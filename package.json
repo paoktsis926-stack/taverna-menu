@@ -1,6 +1,6 @@
 {
   "name": "taverna-menu",
-  "version": "2.2.1",
+  "version": "2.2.2",
   "private": true,
   "main": "server.js",
   "scripts": {

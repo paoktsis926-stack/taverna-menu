@@ -28,9 +28,9 @@
 
   const WEB = [
     ['Χρώματα', [
-      { k: 'c_header', t: 'color', d: '#103c46', l: 'Χρώμα επάνω μέρους και εικονιδίων' },
-      { k: 'c_header_text', t: 'color', d: '#ffffff', l: 'Γράμματα επάνω μέρους και εικονίδια' },
-      { k: 'c_accent', t: 'color', d: '#d7ad63', l: 'Χρώμα έμφασης (γραμμές, επιλεγμένη κατηγορία και γλώσσα)' },
+      { k: 'c_header', t: 'color', d: '#103c46', l: 'Χρώμα επάνω μέρους' },
+      { k: 'c_header_text', t: 'color', d: '#ffffff', l: 'Γράμματα επάνω μέρους' },
+      { k: 'c_accent', t: 'color', d: '#d7ad63', l: 'Χρώμα έμφασης (γραμμές, κουμπιά)' },
       { k: 'c_bg', t: 'color', d: '#f6f4ee', l: 'Φόντο σελίδας' },
       { k: 'c_card', t: 'color', d: '#fffefa', l: 'Φόντο κάρτας πιάτου' },
       { k: 'c_text', t: 'color', d: '#19353a', l: 'Χρώμα κειμένου' },
@@ -46,8 +46,12 @@
       { k: 'cat_upper', t: 'bool', d: false, l: 'Τίτλοι κατηγοριών με κεφαλαία' },
     ]],
     ['Επάνω μέρος', [
+      { k: 'hd_size', t: 'select', d: 'normal', o: [['compact', 'Μικρό'], ['normal', 'Κανονικό'], ['tall', 'Μεγάλο']], l: 'Ύψος' },
+      { k: 'hd_align', t: 'select', d: 'center', o: [['center', 'Στο κέντρο'], ['left', 'Αριστερά']], l: 'Στοίχιση' },
+      { k: 'hd_eyebrow', t: 'bool', d: true, l: 'Μικρός τίτλος «Ψηφιακός κατάλογος»' },
       { k: 'hd_tagline', t: 'bool', d: true, l: 'Υπότιτλος' },
       { k: 'hd_address', t: 'bool', d: true, l: 'Διεύθυνση' },
+      { k: 'hd_deco', t: 'bool', d: true, l: 'Διακοσμητικοί κύκλοι' },
     ]],
     ['Κατηγορίες και αναζήτηση', [
       { k: 'cat_style', t: 'select', d: 'line', o: [['line', 'Με γραμμή'], ['plain', 'Απλός τίτλος'], ['pill', 'Κάψουλα'], ['boxed', 'Με πλαϊνή μπάρα']], l: 'Στυλ τίτλου κατηγορίας' },
@@ -59,16 +63,19 @@
     ['Πιάτα', [
       { k: 'style', t: 'select', d: 'side', o: [['side', 'Φωτογραφία δίπλα στο κείμενο'], ['top', 'Μεγάλη φωτογραφία από πάνω'], ['text', 'Μόνο κείμενο']], l: 'Στυλ πιάτου' },
       { k: 'photo', t: 'select', d: 'md', o: [['sm', 'Μικρή'], ['md', 'Μεσαία'], ['lg', 'Μεγάλη']], l: 'Μέγεθος φωτογραφίας' },
+      { k: 'shape', t: 'select', d: 'square', o: [['square', 'Τετράγωνο'], ['wide', 'Οριζόντιο (4:3)'], ['round', 'Στρογγυλό']], l: 'Σχήμα φωτογραφίας' },
       { k: 'columns', t: 'select', d: '2', o: [['2', '2 στήλες'], ['1', '1 στήλη']], l: 'Στήλες στον υπολογιστή' },
       { k: 'numbers', t: 'bool', d: false, l: 'Αρίθμηση πιάτων (1, 2, 3…)' },
       { k: 'bilingual', t: 'bool', d: false, l: 'Ελληνικά και αγγλικά μαζί (στα ελληνικά)' },
       { k: 'show_original', t: 'bool', d: false, l: 'Ελληνικό όνομα κάτω από τη μετάφραση (στις ξένες γλώσσες)' },
+      { k: 'price_pos', t: 'select', d: 'right', o: [['right', 'Δεξιά από το όνομα'], ['below', 'Κάτω από το όνομα']], l: 'Θέση τιμής' },
       { k: 'show_desc', t: 'bool', d: true, l: 'Περιγραφές' },
       { k: 'show_allergens', t: 'bool', d: true, l: 'Αλλεργιογόνα' },
       { k: 'radius', t: 'range', d: 16, min: 0, max: 30, step: 1, u: 'px', l: 'Στρογγύλεμα γωνιών κάρτας' },
       { k: 'shadow', t: 'select', d: 'soft', o: [['none', 'Καθόλου'], ['soft', 'Ελαφριά'], ['strong', 'Έντονη']], l: 'Σκιά κάρτας' },
       { k: 'border', t: 'bool', d: true, l: 'Περίγραμμα κάρτας' },
       { k: 'gap', t: 'select', d: 'normal', o: [['compact', 'Σφιχτά'], ['normal', 'Κανονικά'], ['airy', 'Αραιά']], l: 'Αποστάσεις' },
+      { k: 'hover', t: 'bool', d: true, l: 'Κίνηση όταν περνάει το δάχτυλο/ποντίκι' },
     ]],
     ['Κάτω μέρος', [
       { k: 'show_heritage', t: 'bool', d: true, l: 'Κείμενο «40 χρόνια…»' },
@@ -174,6 +181,7 @@
     if (kind === 'web') {
       if (s.layout_style) o.style = s.layout_style;
       if (s.layout_photo) o.photo = s.layout_photo;
+      if (s.layout_shape) o.shape = s.layout_shape;
       if (s.layout_columns) o.columns = s.layout_columns;
       if (s.layout_numbers) o.numbers = s.layout_numbers === '1';
       if (s.layout_bilingual) o.bilingual = s.layout_bilingual === '1';
@@ -199,7 +207,11 @@
   // ---------- CSS ψηφιακού μενού ----------
   function webCss(d) {
     d = normalize('web', d);
-    const fs = d.fs / 100;
+    const fs = d.fs / 100, ts = d.title_size / 100;
+    const H = d.c_header, HT = d.c_header_text;
+    const hdBg = `radial-gradient(ellipse at 50% -35%,${mix(H, '#ffffff', 0.28)} 0%,transparent 55%),linear-gradient(135deg,${mix(H, '#000000', 0.3)},${mix(H, '#ffffff', 0.08)} 68%,${mix(H, '#000000', 0.12)})`;
+    const pad = { compact: '40px 20px 26px', normal: '54px 20px 42px', tall: '84px 20px 68px' }[d.hd_size];
+    const padM = { compact: '46px 16px 20px', normal: '54px 16px 30px', tall: '72px 16px 50px' }[d.hd_size];
     const shadow = { none: 'none', soft: '0 4px 16px #19353a12', strong: '0 10px 30px #19353a33' }[d.shadow];
     const gap = { compact: 9, normal: 14, airy: 22 }[d.gap], dpad = { compact: 11, normal: 15, airy: 20 }[d.gap];
     const catUp = d.cat_upper ? 'text-transform:uppercase;letter-spacing:.04em;' : '';
@@ -210,8 +222,10 @@
     const pillTxt = lum(d.c_title) > 0.6 ? '#19353a' : '#ffffff';
     if (d.cat_style === 'pill') catStyle = catStyle.replace('color:#fff', 'color:' + pillTxt);
     const hide = [];
+    if (!d.hd_eyebrow) hide.push('.eyebrow');
     if (!d.hd_tagline) hide.push('header p');
     if (!d.hd_address) hide.push('.ad');
+    if (!d.hd_deco) hide.push('header:after');
     if (!d.show_nav) hide.push('nav');
     if (!d.show_search) hide.push('.search');
     if (!d.show_allergy_box) hide.push('.allergy-box');
@@ -221,52 +235,49 @@
     if (!d.show_allergens) hide.push('.allergens', '.allergen-list', '.allergen-chip');
     if (!d.show_heritage) hide.push('footer .heritage-line');
     const hideCss = hide.length ? hide.join(',') + '{display:none!important}' : '';
+    const below = d.price_pos === 'below' ? '.itemtop{flex-direction:column;gap:3px}' : '';
     const px = n => (Math.round(n * 10) / 10) + 'px';
     return `
 :root{--ink:${d.c_text};--sea:${d.c_title};--gold:${d.c_accent};--paper:${d.c_bg};--card:${d.c_card};--price:${d.c_price}}
 body{background:var(--paper);color:var(--ink);font-family:${FONTS[d.f_body].css};font-size:${px(16 * fs)}}
+header{background:${hdBg};color:${HT};border-bottom-color:var(--gold);padding:${pad};text-align:${d.hd_align}}
+header p,.ad{color:${HT};opacity:.88}.eyebrow{color:var(--gold)}
+header .brand{${d.hd_align === 'left' ? 'margin:0 auto 0 0;max-width:1080px' : ''}}
+.lang button{color:${HT}}.lang button.on{background:var(--gold);color:${lum(d.c_accent) > 0.55 ? '#233033' : '#ffffff'}}
 h1,.intro h2,.cathead h2,footer .heritage-line{font-family:${FONTS[d.f_head].css}}
+h1{font-size:calc(clamp(36px,8vw,60px)*${ts})}
 .cathead h2{font-size:${px(d.cat_size)};color:var(--sea);${catUp}}.intro h2{color:var(--sea)}
 .name{font-size:${px(16 * fs)}}.desc{font-size:${px(13 * fs)}}.en{font-size:${px(12 * fs)}}.price{font-size:${px(16 * fs)};color:var(--price)}
 .item{border-radius:${d.radius}px;box-shadow:${shadow};${d.border ? '' : 'border-color:transparent;'}}
 .items{gap:${gap}px}.details{padding:${dpad}px ${dpad + 1}px}
-${catStyle}
+${d.hover ? '' : '.item:hover{transform:none;box-shadow:' + shadow + '}'}
+${catStyle}${below}
+${cardCss(d)}
 ${hideCss}
-${appCss(d)}
 @media(max-width:700px){
+header{padding:${padM}}
 .items{gap:${Math.max(7, gap - 4)}px}.details{padding:${Math.max(10, dpad - 2)}px}
 .name{font-size:${px(15 * fs)}}.price{font-size:${px(14 * fs)}}
 .cathead h2{font-size:${px(Math.max(16, d.cat_size * 0.89))}}
-}${appCssEnd(d)}`;
+}`;
   }
-  // Μορφή «εφαρμογή»: λεπτή μπάρα πάνω, σειρά με εικονίδια κατηγοριών, μεγάλες κάρτες με φωτογραφία
-  function appCss(d) {
-    const H = d.c_header, on = d.c_header_text, onGold = lum(d.c_accent) > 0.55 ? '#233033' : '#ffffff';
-    return `header{padding:20px 16px 18px!important;border-bottom:4px solid var(--gold);background:radial-gradient(ellipse at 50% -35%,${mix(H, '#ffffff', 0.28)} 0%,transparent 55%),linear-gradient(135deg,${mix(H, '#000000', 0.3)},${mix(H, '#ffffff', 0.08)} 68%,${mix(H, '#000000', 0.12)});color:${on};text-align:left}
-header .brand{margin:0 auto;max-width:1080px;padding-right:176px}header h1{font-size:calc(clamp(20px,4.6vw,30px)*${d.title_size / 100});margin:0;letter-spacing:-.01em;color:${on}}
-.table-context[hidden]{display:none}.eyebrow{display:none}header p,.ad{color:${on};opacity:.88;font-size:13px;margin:0}.table-context{color:var(--gold);margin-top:6px}
-.lang{top:50%;transform:translateY(-50%);right:max(14px,calc((100% - 1080px)/2));border-color:${on}55;background:${on}12}.lang button{color:${on}}.lang button.on{background:var(--gold);color:${onGold}}
-.controls{background:var(--card);padding-top:6px;padding-bottom:6px;box-shadow:0 6px 18px #19353a12;backdrop-filter:none}
-nav{gap:4px;padding:6px 0 2px;align-items:flex-start}
-nav a{width:82px;padding:4px 2px;border:0;background:transparent!important;color:var(--ink)!important;box-shadow:none!important;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11.5px;line-height:1.15;white-space:normal;text-align:center}
-nav a i{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:${H};color:${on};transition:background .15s,color .15s,transform .15s}nav a i svg{width:30px;height:30px}
-nav a.on{font-weight:800}nav a.on i{background:var(--gold);color:${onGold};transform:scale(1.08)}
-.filter-row{margin-top:6px}.intro{display:none}
-.item,.item:hover{transform:none}.item .photo,.item .noph{flex:none;width:42%;max-width:300px;height:auto;min-height:190px;margin:0!important;border-radius:0!important;align-self:stretch;object-fit:cover}
-.items.p-sm .photo,.items.p-sm .noph{width:32%;min-height:150px}.items.p-lg .photo,.items.p-lg .noph{width:50%;max-width:380px;min-height:230px}
-.noph{display:grid;place-items:center;background:${H};color:var(--gold)}.noph svg{width:44%;max-width:96px}
-.items.st-top .photo,.items.st-top .noph{width:100%!important;max-width:none!important;height:var(--pt)!important;min-height:0!important}
-.item{position:relative}.itemtop{flex-direction:column;gap:6px}.details{display:flex;flex-direction:column}.price{order:9}
-.popular-tag{position:absolute;left:0;top:12px;margin:0;border-radius:0 6px 6px 0;background:var(--gold);color:${onGold};padding:5px 10px}
-.name{font-weight:800}`;
-  }
-  function appCssEnd(d) {
-    const fs = d.fs / 100;
-    return `
-.name{font-size:${(20 * fs).toFixed(1)}px}.price{font-size:${(19 * fs).toFixed(1)}px}.desc{font-size:${(14.5 * fs).toFixed(1)}px}
-@media(max-width:700px){header .brand{padding-right:158px}.lang button{padding:6px 8px}nav a{width:74px}nav a i{width:48px;height:48px}nav a i svg{width:27px;height:27px}
-.name{font-size:${(17 * fs).toFixed(1)}px}.price{font-size:${(17 * fs).toFixed(1)}px}.desc{font-size:${(13.5 * fs).toFixed(1)}px}
-.item .photo,.item .noph{width:40%;min-height:150px}.items.p-sm .photo,.items.p-sm .noph{width:32%;min-height:120px}.items.p-lg .photo,.items.p-lg .noph{width:46%;min-height:180px}}`;
+
+  // Εικονίδια κατηγοριών και κάρτες με μεγάλη φωτογραφία. Τα χρώματα είναι αυτά του Σχεδιασμού.
+  function cardCss(d) {
+    const on = lum(d.c_title) > 0.6 ? '#19353a' : '#ffffff';
+    const inset = d.shape === 'square' ? '' : `
+.items.st-side .photo,.items.st-side .noph{height:auto;min-height:0;aspect-ratio:${d.shape === 'round' ? '1/1' : '4/3'};margin:14px 0 14px 14px;border-radius:${d.shape === 'round' ? '50%' : '12px'};align-self:flex-start}`;
+    return `nav{gap:4px;padding:10px 0 2px;align-items:flex-start}
+nav a,nav a:hover,nav a:focus-visible{width:82px;padding:4px 2px;border:0;border-radius:12px;background:transparent;color:var(--sea);box-shadow:none;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11.5px;line-height:1.15;white-space:normal;text-align:center}
+nav a:focus-visible{outline:2px solid var(--sea)}
+nav a i{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;border:1px solid #d2d9d4;background:var(--card);color:var(--sea)}nav a i svg{width:30px;height:30px}
+nav a.on{font-weight:800}nav a.on i{background:var(--sea);border-color:var(--sea);color:${on};transform:scale(1.08)}
+.noph{display:grid;place-items:center;background:#e9e5db;color:var(--sea)}.noph svg{width:44%;max-width:96px;opacity:.45}
+.items.st-side .photo,.items.st-side .noph{flex:none;width:40%;max-width:300px;height:auto;min-height:190px;margin:0;border-radius:0;align-self:stretch;object-fit:cover}
+.items.st-side.p-sm .photo,.items.st-side.p-sm .noph{width:32%;min-height:150px}.items.st-side.p-lg .photo,.items.st-side.p-lg .noph{width:48%;max-width:380px;min-height:230px}
+.items.st-top .noph{width:100%;height:var(--pt)}${inset}
+@media(max-width:700px){nav a,nav a:hover,nav a:focus-visible{width:74px}nav a i{width:48px;height:48px}nav a i svg{width:27px;height:27px}
+.items.st-side .photo,.items.st-side .noph{min-height:${d.shape === 'square' ? 150 : 0}px}.items.st-side.p-sm .photo,.items.st-side.p-sm .noph{min-height:${d.shape === 'square' ? 120 : 0}px}.items.st-side.p-lg .photo,.items.st-side.p-lg .noph{min-height:${d.shape === 'square' ? 180 : 0}px}}`;
   }
 
   // ---------- CSS PDF ----------
