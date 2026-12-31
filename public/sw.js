@@ -4,7 +4,7 @@
 const BUILD = '__BUILD__';
 const CACHE = 'suite-' + BUILD;
 const SHELL = ['/offline.html', '/icons/suite-192.png'];
-const APP_PAGES = ['/app', '/waiter', '/kitchen', '/admin'];
+const APP_PAGES = ['/app', '/waiter', '/kitchen', '/bar', '/admin'];
 
 self.addEventListener('install', e => {
   // ΔΕΝ γίνεται skipWaiting αυτόματα: η σελίδα αποφασίζει πότε είναι ασφαλές να ενημερωθεί (π.χ. όχι στη μέση παραγγελίας)

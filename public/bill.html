@@ -38,14 +38,14 @@ tr{break-inside:avoid}
 <script>
 (function(){
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
-var q=new URLSearchParams(location.search),table=(q.get('table')||'').trim();
+var q=new URLSearchParams(location.search),table=(q.get('table')||'').trim(),pay=Number(q.get('payment'))||0;
 var root=document.getElementById('root');
 function msg(t){root.innerHTML='<div class="msg">'+esc(t)+'</div>'}
 var cur='€';
 function eur(c){return (c/100).toFixed(2).replace('.',',')+'\u00a0'+cur}
-if(!table){msg('Λείπει το τραπέζι.')}
+if(!table&&!pay){msg('Λείπει το τραπέζι.')}
 else Promise.all([
-  fetch('/api/staff/bill?table='+encodeURIComponent(table),{credentials:'same-origin',cache:'no-store'}),
+  fetch(pay?'/api/staff/payments/'+pay:'/api/staff/bill?table='+encodeURIComponent(table),{credentials:'same-origin',cache:'no-store'}),
   fetch('/api/menu',{cache:'no-store'}).then(function(r){return r.json()}).catch(function(){return{settings:{}}})
 ]).then(function(a){
   var r=a[0],s=a[1].settings||{};
@@ -58,13 +58,14 @@ function qt(l){return l.unit==='kg'?String(l.qty).replace('.',',')+' κιλά':l
 function draw(b,s){
   cur=s.currency||'€';
   if(!b.lines.length){msg('Το τραπέζι '+table+' δεν έχει ανοιχτές παραγγελίες.');return}
-  var d=new Date(),when=d.toLocaleDateString('el-GR')+' '+d.toLocaleTimeString('el-GR',{hour:'2-digit',minute:'2-digit'});
+  var d=pay?new Date(b.at):new Date(),when=d.toLocaleDateString('el-GR')+' '+d.toLocaleTimeString('el-GR',{hour:'2-digit',minute:'2-digit'});
   var rows=b.lines.map(function(l){return '<tr><td class="q">'+qt(l)+'</td><td class="l">'+esc(l.name)+'</td><td>'+eur(Math.round(l.price*100))+(l.unit==='kg'?'/κιλό':'')+'</td><td class="v">'+l.vat+'%</td><td><b>'+eur(l.total)+'</b></td></tr>'}).join('');
   var vat=b.rates.map(function(r){return '<tr><td class="l">'+r.rate+'%</td><td>'+eur(r.net)+'</td><td>'+eur(r.vat)+'</td><td>'+eur(r.gross)+'</td></tr>'}).join('');
-  var h='<div class="sheet"><div class="top"><div class="rest">'+esc(s.name||'')+'</div><div class="addr">'+esc(s.address||'')+'</div><div class="title">ΕΝΗΜΕΡΩΤΙΚΟΣ ΛΟΓΑΡΙΑΣΜΟΣ</div></div>'+
+  var h='<div class="sheet"><div class="top"><div class="rest">'+esc(s.name||'')+'</div><div class="addr">'+esc(s.address||'')+'</div><div class="title">ΕΝΗΜΕΡΩΤΙΚΟΣ ΛΟΓΑΡΙΑΣΜΟΣ'+(pay?' (ΧΩΡΙΣΤΟΣ)':'')+'</div></div>'+
    '<div class="meta"><span>Τραπέζι <b>'+esc(b.table)+'</b></span><span>'+esc(when)+'</span></div>'+
    '<table><thead><tr><th class="l">Ποσ.</th><th class="l">Περιγραφή</th><th>Τιμή</th><th>ΦΠΑ</th><th>Σύνολο</th></tr></thead><tbody>'+rows+'</tbody></table>'+
-   '<div class="total"><span>ΣΥΝΟΛΟ</span><span>'+eur(b.gross)+'</span></div>'+
+   (b.paid?'<table class="vat"><tbody><tr><td class="l">Έχουν ήδη πληρωθεί</td><td>'+eur(b.paid)+'</td></tr></tbody></table>':'')+
+   '<div class="total"><span>'+(b.paid?'ΥΠΟΛΟΙΠΟ':'ΣΥΝΟΛΟ')+'</span><span>'+eur(b.gross)+'</span></div>'+
    '<table class="vat"><caption>Ανάλυση ΦΠΑ (οι τιμές περιλαμβάνουν ΦΠΑ)</caption><thead><tr><th class="l">Συντ.</th><th>Καθαρή αξία</th><th>ΦΠΑ</th><th>Σύνολο</th></tr></thead><tbody>'+vat+'</tbody></table>'+
    '<div class="note">Το παρόν δεν αποτελεί φορολογικό παραστατικό (απόδειξη ή τιμολόγιο).</div>'+
    '<div class="foot">Σας ευχαριστούμε για την επίσκεψή σας</div></div>';

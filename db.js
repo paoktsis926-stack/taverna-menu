@@ -66,4 +66,10 @@ if (!db.prepare("SELECT 1 FROM app_meta WHERE key = 'vat_service_v1'").get()) {
   db.prepare("INSERT INTO app_meta(key, value) VALUES('vat_service_v1', ?)").run(new Date().toISOString());
 }
 
+// Κουζίνα ή μπαρ ανά κατηγορία. Την πρώτη φορά τα ποτά πάνε στο μπαρ, όλα τα άλλα στην κουζίνα.
+if (!db.prepare('PRAGMA table_info(categories)').all().some(x => x.name === 'station')) {
+  db.exec("ALTER TABLE categories ADD COLUMN station TEXT NOT NULL DEFAULT 'kitchen'");
+  require('./vat').drinksToBar(db);
+}
+
 module.exports = db;

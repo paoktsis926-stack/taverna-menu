@@ -88,6 +88,7 @@ h2{margin:18px 0 10px;font-size:14px;letter-spacing:.08em;text-transform:upperca
 (function(){
 var $=function(s){return document.querySelector(s)};
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var ST='kitchen',WHO='Κουζίνα';
 var lastOk=0,fails=0,netT=null,orders=[],seen=null,fresh={},sound=false,actx=null,pollT=null,wl=null;
 
 function api(url,opt){
@@ -110,7 +111,7 @@ function ding(){
 }
 /* Η επιλογή ήχου θυμάται και μετά από ενημέρωση/ανανέωση. Αν ο browser ζητά πάτημα για να παίξει ήχο, βγαίνει κίτρινη μπάρα
    και ο ήχος ανοίγει με το πρώτο άγγιγμα οπουδήποτε. */
-function saved(v){try{if(v===undefined)return localStorage.getItem('kitchenSound')==='1';localStorage.setItem('kitchenSound',v?'1':'0')}catch(e){return false}}
+function saved(v){try{if(v===undefined)return localStorage.getItem(ST+'Sound')==='1';localStorage.setItem(ST+'Sound',v?'1':'0')}catch(e){return false}}
 function drawSound(){
   var on=sound&&!!actx&&actx.state==='running';
   $('#snd').classList.toggle('on',on);$('#snd').textContent='🔔 Ήχος: '+(on?'ΕΝΕΡΓΟΣ':'ΑΝΕΝΕΡΓΟΣ');
@@ -157,7 +158,7 @@ function card(o){
   h+='<div class="acts">';
   if(o.status==='new')h+='<button class="b-start" data-s="preparing" type="button">Ξεκίνα</button><button class="b-ready" data-s="ready" type="button">Έτοιμο</button>';
   else h+='<button class="b-undo" data-s="new" type="button" title="Επαναφορά">↩</button><button class="b-ready" data-s="ready" type="button">Έτοιμο ✓</button>';
-  h+='<button class="b-p" data-p="1" type="button" title="Εκτύπωση">🖨</button><button class="b-x" data-d="1" type="button" title="Διαγραφή παραγγελίας">✕</button></div></div>';
+  h+='<button class="b-p" data-p="1" type="button" title="Εκτύπωση">🖨</button>'+(o.others?'':'<button class="b-x" data-d="1" type="button" title="Διαγραφή παραγγελίας">✕</button>')+'</div></div>';
   return h;
 }
 /* ---------- σύνδεση ---------- */
@@ -177,23 +178,23 @@ function draw(){
   $('#work').innerHTML=work.length?work.map(card).join(''):'<div class="empty" style="grid-column:1/-1">Καμία παραγγελία. 👌</div>';
   $('#readyWrap').hidden=!rd.length;
   $('#ready').innerHTML=rd.map(function(o){
-    return '<div class="mini" data-id="'+o.id+'"><div><div class="t">'+esc(o.table_label)+'</div><div class="s">'+pcs(o.items)+' πιάτα'+(o.waiter?' · '+esc(o.waiter):'')+'</div></div><span><button data-p="1" type="button" title="Εκτύπωση">🖨</button> <button data-s="preparing" type="button">↩ Επαναφορά</button> <button data-d="1" type="button" title="Διαγραφή" style="color:var(--bad)">✕</button></span></div>';
+    return '<div class="mini" data-id="'+o.id+'"><div><div class="t">'+esc(o.table_label)+'</div><div class="s">'+pcs(o.items)+' πιάτα'+(o.waiter?' · '+esc(o.waiter):'')+'</div></div><span><button data-p="1" type="button" title="Εκτύπωση">🖨</button> <button data-s="preparing" type="button">↩ Επαναφορά</button>'+(o.others?'':' <button data-d="1" type="button" title="Διαγραφή" style="color:var(--bad)">✕</button>')+'</span></div>';
   }).join('');
 }
 function act(e){
   var b=e.target.closest('button');if(!b)return;
   var box=b.closest('[data-id]');if(!box)return;
-  if(b.dataset.p){window.open('/order?id='+box.dataset.id+'&print=1','_blank');return}
+  if(b.dataset.p){window.open('/order?id='+box.dataset.id+'&station='+ST+'&print=1','_blank');return}
   var del=!!b.dataset.d;
   if(!del&&!b.dataset.s)return;
   if(del&&!confirm('Να διαγραφεί η παραγγελία; Μένει στο ιστορικό της Διαχείρισης.'))return;
   b.disabled=true;
-  api('/api/staff/orders/'+box.dataset.id,del?{method:'DELETE',body:JSON.stringify({by:'Κουζίνα'})}:{method:'PATCH',body:JSON.stringify({status:b.dataset.s})}).then(poll).catch(function(er){b.disabled=false;if(er.message!=='auth')alert(er.message)});
+  api('/api/staff/orders/'+box.dataset.id,del?{method:'DELETE',body:JSON.stringify({by:WHO})}:{method:'PATCH',body:JSON.stringify({status:b.dataset.s,station:ST})}).then(poll).catch(function(er){b.disabled=false;if(er.message!=='auth')alert(er.message)});
 }
 $('#work').addEventListener('click',act);$('#ready').addEventListener('click',act);
 
 function poll(){
-  return api('/api/staff/orders').then(function(d){
+  return api('/api/staff/orders?station='+ST).then(function(d){
     net(true);orders=d.orders;
     var ids={};orders.forEach(function(o){ids[o.id]=o.edited_at||1});
     if(seen){var n=0;orders.forEach(function(o){if((!seen[o.id]||seen[o.id]!==ids[o.id])&&o.status==='new'){n++;fresh[o.id]=1}});if(n)ding()}

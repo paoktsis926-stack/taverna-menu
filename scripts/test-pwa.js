@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs'), path = require('path');
 const pub = path.join(__dirname, '..', 'public');
 const read = f => fs.readFileSync(path.join(pub, f), 'utf8');
-const pages = { waiter: 'waiter.html', kitchen: 'kitchen.html', admin: 'admin.html', suite: 'app.html' };
+const pages = { waiter: 'waiter.html', kitchen: 'kitchen.html', bar: 'bar.html', admin: 'admin.html', suite: 'app.html' };
 for (const [name, page] of Object.entries(pages)) {
   const m = JSON.parse(read(name + '.webmanifest'));
   assert.ok(m.name && m.short_name && m.start_url && m.display === 'standalone', name + ': λείπουν βασικά πεδία');

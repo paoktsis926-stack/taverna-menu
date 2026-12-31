@@ -1,0 +1,90 @@
+{
+ "el": {
+  "intro": "Αλλεργία ή δυσανεξία; Παρακαλούμε ενημερώστε το προσωπικό πριν παραγγείλετε. Ενδέχεται να υπάρξει επιμόλυνση κατά την προετοιμασία. Οι αριθμοί δίπλα στα πιάτα δηλώνουν αλλεργιογόνα· το υπόμνημα υπάρχει στο κάτω μέρος κάθε σελίδας.",
+  "fish": "Ψάρια πρώτης ποιότητας από τους ψαράδες της περιοχής μας, ψημένα με μαεστρία στα κάρβουνα με αγνό ελαιόλαδο και φρέσκο λεμόνι. Οι τιμές αφορούν το κιλό.",
+  "legend": [
+   "Γλουτένη",
+   "Καρκινοειδή",
+   "Αυγά",
+   "Ψάρια",
+   "Αράπικα φιστίκια",
+   "Σόγια",
+   "Γάλα",
+   "Ξηροί καρποί",
+   "Σέλινο",
+   "Μουστάρδα",
+   "Σουσάμι",
+   "Θειώδη",
+   "Λούπινο",
+   "Μαλάκια"
+  ],
+  "label": "Αλλεργιογόνα",
+  "kg": "κιλό"
+ },
+ "en": {
+  "intro": "Allergy or intolerance? Please inform our staff before ordering. Cross-contamination may occur during preparation. The numbers next to each dish indicate allergens; the key is at the bottom of every page.",
+  "fish": "First-quality fish from the fishermen of our region, expertly grilled over charcoal with pure olive oil and fresh lemon. Prices are per kilo.",
+  "legend": [
+   "Gluten",
+   "Crustaceans",
+   "Eggs",
+   "Fish",
+   "Peanuts",
+   "Soy",
+   "Milk",
+   "Tree nuts",
+   "Celery",
+   "Mustard",
+   "Sesame",
+   "Sulphites",
+   "Lupin",
+   "Molluscs"
+  ],
+  "label": "Allergens",
+  "kg": "kg"
+ },
+ "bg": {
+  "intro": "Алергия или непоносимост? Моля, уведомете персонала, преди да поръчате. При приготвянето е възможно кръстосано замърсяване. Числата до ястията означават алергени; ключът е в долната част на всяка страница.",
+  "fish": "Първокачествена риба от рибарите на нашия край, майсторски изпечена на жар със зехтин и пресен лимон. Цените са за килограм.",
+  "legend": [
+   "Глутен",
+   "Ракообразни",
+   "Яйца",
+   "Риба",
+   "Фъстъци",
+   "Соя",
+   "Мляко",
+   "Ядки",
+   "Целина",
+   "Горчица",
+   "Сусам",
+   "Сулфити",
+   "Лупина",
+   "Мекотели"
+  ],
+  "label": "Алергени",
+  "kg": "кг"
+ },
+ "tr": {
+  "intro": "Alerjiniz veya intoleransınız mı var? Lütfen sipariş vermeden önce personelimizi bilgilendirin. Hazırlık sırasında çapraz bulaşma olabilir. Yemeklerin yanındaki numaralar alerjenleri belirtir; açıklama her sayfanın altındadır.",
+  "fish": "Yöremizin balıkçılarından birinci kalite balıklar; ustalıkla közde pişirilir, saf zeytinyağı ve taze limonla servis edilir. Fiyatlar kilogram içindir.",
+  "legend": [
+   "Gluten",
+   "Kabuklular",
+   "Yumurta",
+   "Balık",
+   "Yer fıstığı",
+   "Soya",
+   "Süt",
+   "Sert kabuklu yemişler",
+   "Kereviz",
+   "Hardal",
+   "Susam",
+   "Sülfitler",
+   "Acı bakla",
+   "Yumuşakçalar"
+  ],
+  "label": "Alerjenler",
+  "kg": "kg"
+ }
+}

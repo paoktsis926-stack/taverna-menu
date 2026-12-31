@@ -22,4 +22,8 @@ function applySoftDrinks(db) {
   }
   return n;
 }
-module.exports = { rateFor, applySoftDrinks, isAlcoholCat, isSoftCat, isWater };
+// Κατηγορίες ποτών → οθόνη μπαρ
+function drinksToBar(db) {
+  for (const c of db.prepare('SELECT id, name FROM categories').all()) if (isAlcoholCat(c.name) || isSoftCat(c.name)) db.prepare("UPDATE categories SET station = 'bar' WHERE id = ?").run(c.id);
+}
+module.exports = { drinksToBar, rateFor, applySoftDrinks, isAlcoholCat, isSoftCat, isWater };

@@ -7,11 +7,11 @@ let db;
 if (Database) db = new Database(':memory:');
 else { const { DatabaseSync } = require('node:sqlite'); db = new DatabaseSync(':memory:'); }
 db.exec(`
-CREATE TABLE categories (id INTEGER PRIMARY KEY, name TEXT);
+CREATE TABLE categories (id INTEGER PRIMARY KEY, name TEXT, station TEXT NOT NULL DEFAULT 'kitchen');
 CREATE TABLE items (id INTEGER PRIMARY KEY, category_id INTEGER, name TEXT, available INTEGER DEFAULT 1, price REAL DEFAULT 0, vat INTEGER DEFAULT 13, unit TEXT DEFAULT 'piece', vat_mode TEXT DEFAULT 'fixed');
-INSERT INTO categories VALUES (1,'Ψάρια');
+INSERT INTO categories VALUES (1,'Ψάρια','kitchen'),(2,'Μπύρες','bar');
 INSERT INTO items(id,category_id,name,available,price,vat,unit) VALUES (1,1,'Τσιπούρες',1,40,13,'piece'),(2,1,'Γαύρος',1,8,13,'piece'),(3,1,'Εξαντλημένο',0,5,13,'piece'),(4,1,'Μπύρα',1,4.5,24,'piece'),(5,1,'Μπαρμπούνια',1,60,13,'kg');
-INSERT INTO items VALUES (6,1,'Αναψυκτικό',1,2,24,'piece','service');`);
+INSERT INTO items VALUES (6,1,'Αναψυκτικό',1,2,24,'piece','service'),(7,2,'Heineken',1,3.5,24,'piece','fixed');`);
 const { createOrders } = require('../orders');
 const o = createOrders(db);
 
@@ -119,7 +119,7 @@ assert.equal(o.bill('9').gross, 2520); // 0,420 × 60 €
 o.create({ table: '09', items: [{ id: 5, qty: 0.1 }, { id: 2, qty: 1 }] });
 bl = o.bill('9');
 assert.equal(bl.orderIds.length, 2);
-assert.equal(bl.lines.find(l => l.unit === 'kg').qty, 0.52);
+assert.deepEqual(bl.lines.filter(l => l.unit === 'kg').map(l => l.qty), [0.42, 0.1]); // κάθε ψάρι χωριστή γραμμή, με το βάρος του
 assert.equal(bl.gross, 3120 + 800);
 assert.equal(o.create({ table: '10', items: [{ id: 2, qty: 1 }] }).order.table_label, '10');
 assert.equal(o.create({ table: 'Βεράντα 02', items: [{ id: 2, qty: 1 }] }).order.table_label, 'Βεράντα 02');
@@ -127,6 +127,61 @@ assert.equal(o.create({ table: 'Βεράντα 02', items: [{ id: 2, qty: 1 }] }
 db.prepare("INSERT INTO orders(table_label, created_at, updated_at) VALUES('007', ?, ?)").run(Date.now(), Date.now());
 createOrders(db);
 assert.equal(db.prepare("SELECT COUNT(*) n FROM orders WHERE table_label = '007'").get().n, 0);
+
+// ---------- ίδιο πιάτο σε χωριστές γραμμές ----------
+const two = o.create({ table: '30', items: [{ id: 2, qty: 1, note: 'χωρίς κρεμμύδι' }, { id: 2, qty: 1 }, { id: 5, qty: 0.3 }, { id: 5, qty: 0.45 }] }).order;
+assert.deepEqual(two.items.map(l => [l.qty, l.note]), [[1, 'χωρίς κρεμμύδι'], [1, ''], [0.3, ''], [0.45, '']]);
+
+// ---------- κουζίνα και μπαρ ----------
+const mix = o.create({ table: '31', items: [{ id: 2, qty: 1 }, { id: 7, qty: 2 }] }).order;
+assert.equal(mix.st_kitchen, 'new'); assert.equal(mix.st_bar, 'new');
+assert.deepEqual(o.list('bar').find(x => x.id === mix.id).items.map(l => l.name), ['Heineken']);
+assert.deepEqual(o.list('kitchen').find(x => x.id === mix.id).items.map(l => l.name), ['Γαύρος']);
+assert.ok(!o.list('bar').some(x => x.id === two.id)); // χωρίς ποτά δεν εμφανίζεται στο μπαρ
+o.setStatus(mix.id, 'ready', 'bar');
+assert.equal(o.openTables().find(t => t.table === '31').state, 'ready');
+assert.equal(o.setStatus(mix.id, 'served', 'kitchen').code, 409);
+o.setStatus(mix.id, 'served', 'bar');
+assert.ok(!o.list('bar').some(x => x.id === mix.id)); assert.ok(o.list('kitchen').some(x => x.id === mix.id));
+assert.equal(o.get(mix.id).status, 'new'); // τα ποτά βγήκαν, το φαγητό μένει
+assert.equal(o.openTables().find(t => t.table === '31').state, 'waiting');
+assert.ok(o.create({ table: '31', items: [{ id: 2, qty: 1 }] }) && o.setStatus(mix.id, 'ready', 'kitchen').order);
+assert.equal(o.setStatus(mix.id, 'served', 'kitchen').order.status, 'served');
+assert.ok(o.setStatus(mix.id, 'ready', 'πισίνα').error);
+o.closeTable('31', true);
+
+// ---------- χωριστός λογαριασμός ----------
+o.create({ table: '40', items: [{ id: 2, qty: 2 }, { id: 7, qty: 3 }, { id: 5, qty: 0.3 }, { id: 5, qty: 0.45 }] });
+const p40 = o.create({ table: '40', items: [{ id: 7, qty: 1 }] }).order;
+let q = o.bill('40'); const full40 = q.gross; assert.equal(full40, 1600 + 1400 + 1800 + 2700);
+const kb = q.lines.find(l => l.name === 'Heineken'), kf = q.lines.find(l => l.qty === 0.45);
+assert.equal(kb.qty, 4);
+assert.ok(o.pay('40', []).error); assert.ok(o.pay('40', [{ key: kb.key, qty: 5 }]).error); assert.ok(o.pay('40', [{ key: kb.key, qty: 1.5 }]).error);
+assert.ok(o.pay('40', [{ key: kf.key, qty: 0.2 }]).error); assert.ok(o.pay('40', [{ key: 'ψεύτικο', qty: 1 }]).error);
+assert.equal(o.bill('40').gross, full40); // οι λάθος προσπάθειες δεν άλλαξαν τίποτα
+const pay1 = o.pay('40', [{ key: kb.key, qty: 4 }, { key: kf.key, qty: 0.45 }], 'Μαρία', 'pay-00000001');
+assert.equal(pay1.payment.gross, 1400 + 2700);
+assert.ok(o.pay('40', [{ key: kb.key, qty: 4 }], 'Μαρία', 'pay-00000001').duplicate); // διπλό πάτημα δεν χρεώνει δύο φορές
+q = o.bill('40'); assert.equal(q.gross, 1600 + 1800); assert.equal(q.paid, 4100); assert.equal(q.gross + q.paid, full40);
+assert.equal(o.remove(p40.id).code, 409); // έχει πληρωμένα
+assert.equal(o.payment(pay1.payment.id).rates.reduce((a, r) => a + r.gross, 0), 4100);
+
+// ---------- μεταφορά και ένωση ----------
+assert.ok(o.moveTable('40', '40').error); assert.equal(o.moveTable('99', '41').code, 404);
+assert.ok(o.moveTable('40', '41').ok);
+assert.equal(o.bill('40').orderIds.length, 0); assert.equal(o.bill('41').gross, 3400); assert.equal(o.bill('41').paid, 4100); // μαζί και οι πληρωμές
+o.create({ table: '42', items: [{ id: 2, qty: 1 }] });
+assert.ok(o.moveTable('41', '42').occupied); assert.equal(o.bill('41').gross, 3400); // χωρίς επιβεβαίωση δεν ενώνονται
+assert.ok(o.moveTable('41', '42', true).ok);
+assert.equal(o.bill('42').gross, 3400 + 800); assert.equal(o.bill('41').orderIds.length, 0);
+// χρώμα «λογαριασμός» μόνο όταν δεν περιμένουν τίποτα
+for (const id of o.bill('42').orderIds) { o.setStatus(id, 'ready'); o.setStatus(id, 'served'); }
+assert.equal(o.openTables().find(t => t.table === '42').state, 'served');
+assert.ok(o.askBill('42', true).ok); assert.equal(o.openTables().find(t => t.table === '42').state, 'bill');
+assert.equal(o.askBill('77', true).code, 404);
+assert.ok(o.closeTable('42').ok);
+o.create({ table: '42', items: [{ id: 2, qty: 1 }] });
+assert.equal(o.bill('42').paid, 0); assert.equal(o.openTables().find(t => t.table === '42').state, 'waiting'); // καθαρό τραπέζι μετά το κλείσιμο
 
 // καθαρισμός παλιών
 db.exec(`UPDATE orders SET created_at = 1`);

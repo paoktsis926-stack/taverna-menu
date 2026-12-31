@@ -72,6 +72,17 @@ input:focus,textarea:focus{outline:none;border-color:var(--sea2)}
 .bl.small td,.bl.small th{font-size:13px;padding:5px 4px}.bigtot{display:flex;justify-content:space-between;align-items:baseline;font:800 24px system-ui;margin:10px 0;padding:10px 0;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink)}
 .pend{background:#fff3cd;color:#664d03;border-radius:10px;padding:9px 12px;font-weight:600;font-size:14px;margin:8px 0}.tbc{cursor:pointer}.tbc .tot{font:800 22px system-ui;color:var(--sea)}
 .svc{display:flex;gap:6px;margin-bottom:8px}.svc button{flex:1;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:12px;font:700 16px system-ui;color:var(--sea)}.svc button.on{background:var(--sea);color:#fff;border-color:var(--sea)}.pack{display:inline-block;background:var(--gold);color:#fff;border-radius:8px;padding:1px 8px;font:700 12px system-ui}
+.tabs button{padding:10px 2px;font-size:14px}
+[hidden]{display:none!important}.kgs{display:flex;flex-direction:column;gap:6px;align-items:flex-end}.kgr{display:flex;align-items:center;gap:6px}.kgr button,.addkg{width:38px;height:38px;border-radius:10px;border:0;font:700 20px system-ui;background:var(--sea);color:#fff}.kgr button{background:#e9e2d2;color:var(--bad);font-size:15px}
+.split{border:1px solid var(--line);background:#fff;color:var(--sea);border-radius:10px;padding:8px 10px;font:600 13px system-ui;margin-top:8px}
+.plan{position:relative;width:100%;max-width:760px;aspect-ratio:1/1;margin:0 auto 12px;background:#fff;border:1.5px solid var(--line);border-radius:16px}
+.pt{position:absolute;width:13%;aspect-ratio:1/1;transform:translate(-50%,-50%);border:0;border-radius:14px;color:#fff;background:#8a9a9d;font:800 clamp(12px,3.6vw,20px)/1.05 system-ui;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:2px;overflow:hidden}
+.pt small{font:700 clamp(9px,2.3vw,12px)/1.1 system-ui;white-space:nowrap}.pt.long{font-size:clamp(8px,2.15vw,14px);letter-spacing:-.02em;overflow-wrap:break-word}
+.free{background:#8a9a9d!important}.waiting{background:#c2640a!important}.rdy{background:#1c7c4b!important}.bil{background:#b42318!important}.eat{background:#1d5a68!important}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin:0 0 10px;justify-content:center}.leg i{display:inline-block;width:13px;height:13px;border-radius:4px;margin-right:5px;vertical-align:-2px}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin:10px 0}.pick button{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:12px 4px;font:700 16px system-ui;color:var(--sea);overflow-wrap:anywhere}.pick button small{display:block;font:600 11px system-ui;color:var(--warn)}
+.sheet label{display:block;font:600 13px system-ui;margin:10px 0 4px}.sheet select{width:100%;font:16px system-ui;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+.stl{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font:700 13px system-ui;color:#6b7b80}
 .toast{position:fixed;left:14px;right:14px;top:calc(70px + env(safe-area-inset-top,0px));z-index:50;background:var(--sea);color:#fff;border-radius:14px;padding:14px;font-weight:700;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.3);display:none}
 .toast.ready{background:var(--ok)}.toast.bad{background:var(--bad)}
 .login{position:fixed;inset:0;background:var(--sea);z-index:60;display:none;align-items:center;justify-content:center;padding:20px}
@@ -84,7 +95,7 @@ input:focus,textarea:focus{outline:none;border-color:var(--sea2)}
 <body>
 <header>
   <h1><span>Παραγγελίες · Σερβιτόρος</span><button id="out" type="button">Έξοδος</button></h1>
-  <div class="tabs"><button id="tNew" class="on" type="button">Νέα παραγγελία</button><button id="tAct" type="button">Ενεργές <span id="nAct" class="badge" hidden></span></button><button id="tBill" type="button">Λογαριασμοί <span id="nBill" class="badge" hidden></span></button></div>
+  <div class="tabs"><button id="tNew" class="on" type="button">Νέα παραγγελία</button><button id="tAct" type="button">Ενεργές <span id="nAct" class="badge" hidden></span></button><button id="tBill" type="button">Τραπέζια <span id="nBill" class="badge" hidden></span></button><button id="tRes" type="button">Κρατήσεις</button></div>
 </header>
 <main>
   <section id="vNew">
@@ -95,7 +106,8 @@ input:focus,textarea:focus{outline:none;border-color:var(--sea2)}
     <div id="menu"></div>
   </section>
   <section id="vAct" hidden><div id="orders"></div></section>
-  <section id="vBill" hidden><div id="tables"></div></section>
+  <section id="vBill" hidden><div id="plan"></div><div id="tables"></div></section>
+  <section id="vRes" hidden><div class="row"><input id="rday" type="date" aria-label="Ημέρα"><button class="btn pri" id="radd" type="button" style="width:auto;padding:13px 16px;white-space:nowrap">Νέα κράτηση</button></div><div id="reslist" style="margin-top:12px"></div></section>
 </main>
 <div class="bar" id="bar"><button id="review" type="button" disabled>Προσθέστε πιάτα</button></div>
 
@@ -125,7 +137,7 @@ input:focus,textarea:focus{outline:none;border-color:var(--sea2)}
 var $=function(s){return document.querySelector(s)};
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 var ST={new:'Στάλθηκε',preparing:'Ετοιμάζεται',ready:'ΕΤΟΙΜΗ',served:'Σερβιρίστηκε',cancelled:'Ακυρώθηκε'};
-var cur='€',tablesList=[],mine={},prevOrders=null,cats=[],cart={},curCat='all',query='',tab='new',orders=[],seenReady=null,pollT=null,clientId=null,service='dine_in';
+var cur='€',tablesList=[],floor=[],resToday=[],resv=[],mine={},prevOrders=null,cats=[],cart=[],lineNo=0,curCat='all',query='',tab='new',orders=[],seenReady=null,pollT=null,clientId=null,service='dine_in';
 var store={get:function(k){try{return localStorage.getItem(k)||''}catch(e){return ''}},set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 var waiter=store.get('waiterName');
 
@@ -133,7 +145,7 @@ function api(url,opt){
   opt=opt||{};opt.headers={'Content-Type':'application/json'};opt.credentials='same-origin';
   return fetch(url,opt).then(function(r){
     if(r.status===401){showLogin();throw new Error('auth')}
-    return r.json().catch(function(){return{}}).then(function(d){if(!r.ok){var e=new Error(d.error||'Σφάλμα');e.arrived=!!d.arrived;throw e}return d});
+    return r.json().catch(function(){return{}}).then(function(d){if(!r.ok){var e=new Error(d.error||'Σφάλμα');e.arrived=!!d.arrived;e.occupied=!!d.occupied;throw e}return d});
   },function(){var e=new Error('Δεν υπάρχει σύνδεση. Δοκιμάστε ξανά.');e.net=true;throw e});
 }
 function toast(msg,kind){var t=$('#toast');t.textContent=msg;t.className='toast '+(kind||'');t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(function(){t.style.display='none'},kind==='ready'?6000:3000)}
@@ -171,7 +183,7 @@ function drawMenu(){
     if(!its.length)return;
     h+='<div class="cat-h">'+esc(c.name)+'</div>';
     its.forEach(function(i){
-      var n=cart[i.id]?cart[i.id].qty:0,off=!i.available;
+      var n=linesOf(i.id).reduce(function(a,l){return a+l.qty},0),off=!i.available;
       h+='<div class="it'+(off?' off':'')+'" data-id="'+i.id+'"><div class="nm">'+esc(i.name)+'</div>'+
         (off?'':i.unit==='kg'?kgField(i.id):'<div class="step">'+(n?'<button class="minus" data-a="-" type="button">−</button><b>'+n+'</b>':'')+'<button data-a="+" type="button">+</button></div>')+'</div>';
     });
@@ -179,28 +191,41 @@ function drawMenu(){
   $('#menu').innerHTML=h||'<div class="empty">Δεν βρέθηκε πιάτο.</div>';
   drawBar();
 }
-/* είδη με το κιλό: ο σερβιτόρος γράφει το βάρος, π.χ. 0,420 */
+/* Η παραγγελία είναι λίστα γραμμών: το ίδιο πιάτο μπορεί να υπάρχει σε πολλές γραμμές, με δικό του σχόλιο ή βάρος. */
 function qt(l){return l.unit==='kg'?String(l.qty).replace('.',',')+' κιλά':l.qty+'×'}
 function parseKg(s){s=String(s).trim().replace(',','.');if(!/^\d*\.?\d+$|^\d+\.$/.test(s))return 0;var n=Math.round(Number(s)*1000)/1000;return n>0&&n<=20?n:0}
-function kgField(id){var c=cart[id];return '<label class="kgw"><input data-kg="1" class="'+(c&&!c.qty?'bad':'')+'" inputmode="decimal" autocomplete="off" maxlength="6" placeholder="0,000" aria-label="Κιλά" value="'+esc(c?c.raw:'')+'"> κιλά</label>'}
-function setKg(inp,id){
-  var raw=inp.value;
-  if(!raw.trim())delete cart[id];
-  else{cart[id]=cart[id]||{note:''};cart[id].kg=true;cart[id].raw=raw;cart[id].qty=parseKg(raw)}
-  inp.classList.toggle('bad',!!cart[id]&&!cart[id].qty);drawBar();
+function linesOf(id){return cart.filter(function(l){return l.id===id})}
+function lineBy(k){return cart.filter(function(l){return l.k===Number(k)})[0]}
+function addLine(id,kg,after){var l={k:++lineNo,id:id,qty:kg?0:1,note:''};if(kg){l.kg=true;l.raw=''}var i=after?cart.indexOf(after):-1;if(i<0)cart.push(l);else cart.splice(i+1,0,l);return l}
+function dropLine(l){var i=cart.indexOf(l);if(i>-1)cart.splice(i,1)}
+function kgInput(l,cls){return '<input data-kg="'+(l?l.k:'new')+'" class="'+(l&&l.raw&&!l.qty?'bad':'')+'" inputmode="decimal" autocomplete="off" maxlength="6" placeholder="0,000" aria-label="Κιλά" value="'+esc(l?l.raw:'')+'">'}
+function kgField(id){
+  var ls=linesOf(id);
+  if(!ls.length)return '<div class="kgs"><label class="kgw">'+kgInput(null)+' κιλά</label><button class="addkg" data-a="k+" type="button" hidden aria-label="Κι άλλο, με δικό του βάρος">+</button></div>';
+  return '<div class="kgs">'+ls.map(function(l){return '<div class="kgr"><label class="kgw">'+kgInput(l)+' κιλά</label><button data-a="kx" data-k="'+l.k+'" type="button" aria-label="Αφαίρεση">✕</button></div>'}).join('')+'<button class="addkg" data-a="k+" type="button" aria-label="Κι άλλο, με δικό του βάρος">+</button></div>';
 }
-function badKg(){for(var k in cart)if(cart[k].kg&&!cart[k].qty){var i=findItem(Number(k));return i?i.name:'είδος'}return ''}
+function setKg(inp,id){
+  var l=inp.dataset.kg==='new'?null:lineBy(inp.dataset.kg);
+  if(!l){if(!inp.value.trim())return;l=addLine(id,true);inp.dataset.kg=l.k;var bx=inp.closest('.kgs');if(bx)bx.querySelector('.addkg').hidden=false}
+  l.raw=inp.value;l.qty=parseKg(inp.value);
+  inp.classList.toggle('bad',!!l.raw.trim()&&!l.qty);drawBar();
+}
+function badKg(){for(var i=0;i<cart.length;i++)if(cart[i].kg&&cart[i].raw.trim()&&!cart[i].qty){var it=findItem(cart[i].id);return it?it.name:'είδος'}return ''}
+function dropEmptyKg(){cart=cart.filter(function(l){return !l.kg||l.raw.trim()})}
 $('#menu').addEventListener('input',function(e){if(e.target.dataset.kg)setKg(e.target,Number(e.target.closest('.it').dataset.id))});
 function findItem(id){for(var i=0;i<cats.length;i++)for(var j=0;j<cats[i].items.length;j++)if(cats[i].items[j].id===id)return cats[i].items[j];return null}
 $('#menu').addEventListener('click',function(e){
   var b=e.target.closest('button[data-a]');if(!b)return;
   var id=Number(b.closest('.it').dataset.id),it=findItem(id);if(!it)return;
-  if(b.dataset.a==='+'){cart[id]=cart[id]||{qty:0,note:''};cart[id].qty=Math.min(50,cart[id].qty+1)}
-  else if(cart[id]){cart[id].qty--;if(cart[id].qty<1)delete cart[id]}
+  var ls=linesOf(id),a=b.dataset.a;
+  if(a==='+'){var p=ls.filter(function(l){return !l.note})[0];if(p)p.qty=Math.min(50,p.qty+1);else addLine(id)}
+  else if(a==='-'&&ls.length){var l=ls[ls.length-1];l.qty--;if(l.qty<1)dropLine(l)}
+  else if(a==='kx')dropLine(lineBy(b.dataset.k));
+  else if(a==='k+'){var n=addLine(id,true,ls[ls.length-1]);drawMenu();var f=document.querySelector('#menu [data-kg="'+n.k+'"]');if(f)f.focus();return}
   if(navigator.vibrate)navigator.vibrate(10);
   drawMenu();
 });
-function cartCount(){var n=0;for(var k in cart)n+=cart[k].kg?1:cart[k].qty;return n}
+function cartCount(){return cart.reduce(function(n,l){return n+(l.kg?(l.raw.trim()?1:0):l.qty)},0)}
 function drawBar(){
   var n=cartCount(),b=$('#review');
   $('#bar').style.display=tab==='new'?'':'none';
@@ -214,52 +239,49 @@ function setService(v){
   $('#table').placeholder=p?'Όνομα πελάτη (π.χ. Νίκος)':'Τραπέζι (π.χ. 7)';
 }
 $('#svc').addEventListener('click',function(e){var b=e.target.closest('button');if(b)setService(b.dataset.v)});
-function packTag(o){return o.service_mode==='takeaway_delivery'?' <span class="pack">ΠΑΚΕΤΟ</span>':''}
 
 /* ---------- έλεγχος & αποστολή ---------- */
 function drawLines(){
-  var h='';
-  Object.keys(cart).forEach(function(id){
-    var it=findItem(Number(id));if(!it)return;
-    h+='<div class="line" data-id="'+id+'"><div class="top"><div class="nm">'+esc(it.name)+'</div><div class="step">'+(cart[id].kg?kgField(id):'<button class="minus" data-a="-" type="button">−</button><b>'+cart[id].qty+'</b><button data-a="+" type="button">+</button>')+'<button class="rm" data-a="x" type="button" title="Διαγραφή είδους" aria-label="Διαγραφή είδους">✕</button></div></div>'+
-      '<input data-n="1" maxlength="120" placeholder="Σχόλιο (π.χ. χωρίς σκόρδο)" value="'+esc(cart[id].note)+'"></div>';
-  });
-  $('#lines').innerHTML=h;
+  $('#lines').innerHTML=cart.map(function(l){
+    var it=findItem(l.id);if(!it)return '';
+    return '<div class="line" data-k="'+l.k+'"><div class="top"><div class="nm">'+esc(it.name)+'</div><div class="step">'+(l.kg?'<label class="kgw">'+kgInput(l)+' κιλά</label>':'<button class="minus" data-a="-" type="button">−</button><b>'+l.qty+'</b><button data-a="+" type="button">+</button>')+'<button class="rm" data-a="x" type="button" title="Διαγραφή είδους" aria-label="Διαγραφή είδους">✕</button></div></div>'+
+      '<input data-n="1" maxlength="120" placeholder="Σχόλιο (π.χ. χωρίς σκόρδο)" value="'+esc(l.note)+'">'+
+      '<button class="split" data-a="s" type="button">'+(l.qty>1&&!l.kg?'Χώρισε 1 σε δική του γραμμή':'Κι άλλο ίδιο, σε δική του γραμμή')+'</button></div>';
+  }).join('');
 }
 $('#review').addEventListener('click',function(){
   var t=$('#table').value.trim();
   if(!t){$('#table').focus();toast(service==='dine_in'?'Γράψτε πρώτα το τραπέζι':'Γράψτε πρώτα το όνομα του πελάτη','bad');window.scrollTo(0,0);return}
-  var bk=badKg();if(bk){toast('Ελέγξτε τα κιλά: '+bk+' (π.χ. 0,420)','bad');return}
+  dropEmptyKg();var bk=badKg();if(bk){toast('Ελέγξτε τα κιλά: '+bk+' (π.χ. 0,420)','bad');return}
   $('#shKind').textContent=service==='dine_in'?'Τραπέζι':'Πακέτο';$('#shTable').textContent=t;$('#serr').textContent='';drawLines();$('#bg').classList.add('on');
 });
 $('#back').addEventListener('click',function(){$('#bg').classList.remove('on');drawMenu()});
-$('#clear').addEventListener('click',function(){if(confirm('Να αδειάσει η παραγγελία πριν σταλεί;')){cart={};$('#bg').classList.remove('on');drawMenu()}});
+$('#clear').addEventListener('click',function(){if(confirm('Να αδειάσει η παραγγελία πριν σταλεί;')){cart=[];$('#bg').classList.remove('on');drawMenu()}});
 $('#lines').addEventListener('click',function(e){
   var b=e.target.closest('button[data-a]');if(!b)return;
-  var id=b.closest('.line').dataset.id;
-  if(b.dataset.a==='+')cart[id].qty=Math.min(50,cart[id].qty+1);
-  else if(b.dataset.a==='x')delete cart[id];
-  else{cart[id].qty--;if(cart[id].qty<1)delete cart[id]}
-  if(!cartCount()){$('#bg').classList.remove('on')}else drawLines();
+  var l=lineBy(b.closest('.line').dataset.k),a=b.dataset.a;if(!l)return;
+  if(a==='+')l.qty=Math.min(50,l.qty+1);
+  else if(a==='x')dropLine(l);
+  else if(a==='s'){if(!l.kg&&l.qty>1)l.qty--;addLine(l.id,l.kg,l)}
+  else{l.qty--;if(l.qty<1)dropLine(l)}
+  if(!cart.length)$('#bg').classList.remove('on');else drawLines();
   drawMenu();
 });
 $('#lines').addEventListener('input',function(e){
-  if(e.target.dataset.kg){
-    var kid=e.target.closest('.line').dataset.id,note=cart[kid]?cart[kid].note:e.target.closest('.line').querySelector('[data-n]').value;
-    setKg(e.target,kid);if(cart[kid])cart[kid].note=note;return;
-  }
-  if(!e.target.dataset.n)return;var id=e.target.closest('.line').dataset.id;if(cart[id])cart[id].note=e.target.value;
+  var l=lineBy(e.target.closest('.line').dataset.k);if(!l)return;
+  if(e.target.dataset.kg)setKg(e.target,l.id);
+  else if(e.target.dataset.n)l.note=e.target.value;
 });
 function uid(){return(window.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(16).slice(2)}
 $('#send').addEventListener('click',function(){
-  var btn=this,items=Object.keys(cart).map(function(id){return{id:Number(id),qty:cart[id].qty,note:cart[id].note}});
+  dropEmptyKg();var btn=this,items=cart.map(function(l){return{id:l.id,qty:l.qty,note:l.note}});
   if(!items.length){$('#serr').textContent='Η παραγγελία είναι κενή.';return}
   var bk=badKg();if(bk){$('#serr').textContent='Ελέγξτε τα κιλά: '+bk+' (π.χ. 0,420)';return}
   clientId=clientId||uid(); // ίδιο id σε επαναλήψεις → δεν διπλογράφεται
   btn.disabled=true;btn.textContent='Αποστολή…';$('#serr').textContent='';
   api('/api/staff/orders',{method:'POST',body:JSON.stringify({table:$('#table').value.trim(),items:items,note:$('#onote').value,waiter:waiter,clientId:clientId,service:service})})
   .then(function(){
-    cart={};clientId=null;setService('dine_in');$('#table').value='';$('#onote').value='';$('#bg').classList.remove('on');
+    cart=[];clientId=null;setService('dine_in');$('#table').value='';$('#onote').value='';$('#bg').classList.remove('on');
     toast('✓ Στάλθηκε στην κουζίνα','');setTab('act');drawMenu();poll();
   })
   .catch(function(er){
@@ -272,18 +294,25 @@ $('#send').addEventListener('click',function(){
 
 /* ---------- ενεργές παραγγελίες ---------- */
 function mins(t){return Math.max(0,Math.round((Date.now()-t)/60000))}
+var STN={kitchen:'ΚΟΥΖΙΝΑ',bar:'ΜΠΑΡ'};
+function parts(o){return ['kitchen','bar'].filter(function(k){return o['st_'+k]}).map(function(k){return{k:k,st:o['st_'+k],items:o.items.filter(function(l){return l.station===k})}})}
+function anyReady(o){return o.st_kitchen==='ready'||o.st_bar==='ready'}
+function tname(o){return o.service_mode==='takeaway_delivery'?'Πακέτο':'Τραπέζι'}
 function drawOrders(){
   var h='';
-  orders.slice().sort(function(a,b){return(a.status==='ready'?0:1)-(b.status==='ready'?0:1)||a.created_at-b.created_at}).forEach(function(o){
-    h+='<div class="ord'+(o.status==='ready'?' ready':'')+'" data-id="'+o.id+'"><div class="hd"><span class="tb">Τραπέζι '+esc(o.table_label)+'</span><span class="st '+o.status+'">'+ST[o.status]+'</span></div>'+
-      '<div class="meta">πριν '+mins(o.created_at)+'′'+(o.waiter?' · '+esc(o.waiter):'')+packTag(o)+'</div><ul>';
-    o.items.forEach(function(l){h+='<li><b>'+qt(l)+'</b> '+esc(l.name)+(l.note?'<i>'+esc(l.note)+'</i>':'')+'</li>'});
-    h+='</ul>'+(o.note?'<div class="meta"><b>Σχόλιο:</b> '+esc(o.note)+'</div>':'');
-    if(o.status==='ready')h+='<button class="btn pri" data-s="served" type="button" style="margin-top:8px">Σερβιρίστηκε ✓</button>';
+  orders.slice().sort(function(a,b){return(anyReady(a)?0:1)-(anyReady(b)?0:1)||a.created_at-b.created_at}).forEach(function(o){
+    var ps=parts(o);
+    h+='<div class="ord'+(anyReady(o)?' ready':'')+'" data-id="'+o.id+'"><div class="hd"><span class="tb">'+tname(o)+' '+esc(o.table_label)+'</span></div>'+
+      '<div class="meta">πριν '+mins(o.created_at)+'′'+(o.waiter?' · '+esc(o.waiter):'')+'</div>';
+    ps.forEach(function(p){
+      h+='<div class="stl"><span>'+STN[p.k]+'</span><span class="st '+p.st+'">'+ST[p.st]+'</span></div><ul>'+p.items.map(function(l){return '<li><b>'+qt(l)+'</b> '+esc(l.name)+(l.note?'<i>'+esc(l.note)+'</i>':'')+'</li>'}).join('')+'</ul>';
+      if(p.st==='ready')h+='<button class="btn pri" data-s="served" data-st="'+p.k+'" type="button">Σερβιρίστηκε ✓</button>';
+    });
+    h+=(o.note?'<div class="meta" style="margin-top:8px"><b>Σχόλιο:</b> '+esc(o.note)+'</div>':'');
     h+='<div class="row" style="margin-top:8px"><button class="btn sec" data-p="1" type="button" style="padding:10px;font-size:14px;margin:0">🖨 Εκτύπωση</button><button class="btn sec" data-d="1" type="button" style="padding:10px;font-size:14px;margin:0;color:var(--bad)">Διαγραφή</button></div></div>';
   });
   $('#orders').innerHTML=h||'<div class="empty">Δεν υπάρχουν ενεργές παραγγελίες.</div>';
-  var nr=orders.filter(function(o){return o.status==='ready'}).length,n=$('#nAct');
+  var nr=orders.filter(anyReady).length,n=$('#nAct');
   n.hidden=!orders.length;n.textContent=orders.length;n.className='badge'+(nr?' ready':'');
 }
 $('#orders').addEventListener('click',function(e){
@@ -296,7 +325,7 @@ $('#orders').addEventListener('click',function(e){
     api('/api/staff/orders/'+id,{method:'DELETE',body:JSON.stringify({by:waiter})}).then(poll).catch(function(er){delete mine[id];if(er.message!=='auth')toast(er.message,'bad')});return;
   }
   if(!b.dataset.s)return;
-  api('/api/staff/orders/'+id,{method:'PATCH',body:JSON.stringify({status:b.dataset.s})}).then(poll).catch(function(er){if(er.message!=='auth')toast(er.message,'bad')});
+  api('/api/staff/orders/'+id,{method:'PATCH',body:JSON.stringify({status:b.dataset.s,station:b.dataset.st})}).then(poll).catch(function(er){if(er.message!=='auth')toast(er.message,'bad')});
 });
 function poll(){
   return api('/api/staff/orders').then(function(d){
@@ -307,66 +336,173 @@ function poll(){
       mine[o.id]=1;
     });
     prevOrders=orders;
-    var ready={};orders.forEach(function(o){if(o.status==='ready')ready[o.id]=o});
-    if(seenReady){Object.keys(ready).forEach(function(id){if(!seenReady[id]){beep();toast('Τραπέζι '+ready[id].table_label+' — ΕΤΟΙΜΗ!','ready')}})}
+    var ready={};orders.forEach(function(o){parts(o).forEach(function(p){if(p.st==='ready')ready[o.id+p.k]=tname(o)+' '+o.table_label+' — '+(p.k==='bar'?'ΕΤΟΙΜΑ ΤΑ ΠΟΤΑ!':'ΕΤΟΙΜΗ!')})});
+    if(seenReady){Object.keys(ready).forEach(function(id){if(!seenReady[id]){beep();toast(ready[id],'ready')}})}
     seenReady=ready;drawOrders();
   }).catch(function(){});
 }
 function setTab(t){
-  tab=t;$('#vNew').hidden=t!=='new';$('#vAct').hidden=t!=='act';$('#vBill').hidden=t!=='bill';
-  $('#tNew').classList.toggle('on',t==='new');$('#tAct').classList.toggle('on',t==='act');$('#tBill').classList.toggle('on',t==='bill');drawBar();
+  tab=t;$('#vNew').hidden=t!=='new';$('#vAct').hidden=t!=='act';$('#vBill').hidden=t!=='bill';$('#vRes').hidden=t!=='res';
+  $('#tNew').classList.toggle('on',t==='new');$('#tAct').classList.toggle('on',t==='act');$('#tBill').classList.toggle('on',t==='bill');$('#tRes').classList.toggle('on',t==='res');drawBar();
 }
 $('#tNew').addEventListener('click',function(){setTab('new')});
 $('#tAct').addEventListener('click',function(){setTab('act');poll()});
 $('#tBill').addEventListener('click',function(){setTab('bill');pollTables()});
 
-/* ---------- λογαριασμοί ---------- */
+/* ---------- πλάνο τραπεζιών ---------- */
 function eur(c){return (c/100).toFixed(2).replace('.',',')+'\u00a0'+cur}
+function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+var CLS={ready:'rdy',waiting:'waiting',bill:'bil',served:'eat'},WORD={ready:'Έτοιμο',waiting:'Περιμένει',bill:'Λογαριασμός',served:'Σερβιρίστηκε'};
+function openT(l){return tablesList.filter(function(t){return t.table===l})[0]}
+function sheet(h){$('#bsheet').onclick=null;$('#bsheet').innerHTML=h;$('#bsheet').scrollTop=0;$('#bbg').classList.add('on')}
+function shut(){$('#bbg').classList.remove('on')}
+function oops(er){if(er.message!=='auth')toast(er.message,'bad')}
+function post(url,b,m){return api(url,{method:m||'POST',body:JSON.stringify(b||{})})}
 function pollTables(){
-  return api('/api/staff/tables').then(function(d){tablesList=d.tables||[];drawTables()}).catch(function(){});
+  return api('/api/staff/tables?day='+today()).then(function(d){tablesList=d.tables||[];floor=d.floor||[];resToday=d.reservations||[];drawTables()}).catch(function(){});
 }
 function drawTables(){
   var h='';
-  tablesList.forEach(function(t){
-    h+='<div class="ord tbc" data-t="'+esc(t.table)+'"><div class="hd"><span class="tb">Τραπέζι '+esc(t.table)+'</span><span class="tot">'+eur(t.gross)+'</span></div>'+
-      '<div class="meta">'+t.orders+(t.orders===1?' παραγγελία':' παραγγελίες')+' · πριν '+mins(t.since)+'′'+(t.pending?' · <b style="color:var(--warn)">'+t.pending+' σε εξέλιξη</b>':'')+'</div>'+
+  if(floor.length){
+    h='<div class="leg"><span><i class="free"></i>Ελεύθερο</span><span><i class="waiting"></i>Περιμένει</span><span><i class="rdy"></i>Έτοιμο</span><span><i class="eat"></i>Σερβιρίστηκε</span><span><i class="bil"></i>Λογαριασμός</span></div><div class="plan">'+floor.map(function(f){
+      var t=openT(f.label),rs=resToday.filter(function(x){return x.table_label===f.label});
+      return '<button type="button" class="pt '+(t?CLS[t.state]:'free')+(f.label.length>4?' long':'')+'" data-t="'+esc(f.label)+'" style="left:'+f.x+'%;top:'+f.y+'%" aria-label="Τραπέζι '+esc(f.label)+', '+(t?WORD[t.state]:'Ελεύθερο')+'">'+esc(f.label)+(t?'<small>'+eur(t.gross)+'</small>':'')+(rs.length?'<small>📅 '+rs.map(function(x){return x.time}).join(' ')+'</small>':'')+'</button>'}).join('')+'</div>';
+  }else h='<div class="pend">Το πλάνο δεν έχει τραπέζια. Στήνεται από τη Διαχείριση → «Πλάνο τραπεζιών».</div>';
+  $('#plan').innerHTML=h;
+  // όσα ανοιχτά δεν είναι πάνω στο πλάνο (πακέτα, ή τραπέζι που γράφτηκε με άλλο όνομα)
+  var extra=tablesList.filter(function(t){return !floor.some(function(f){return f.label===t.table})});
+  $('#tables').innerHTML=extra.map(function(t){
+    return '<div class="ord tbc" data-t="'+esc(t.table)+'"><div class="hd"><span class="tb">'+(t.takeaway?'Πακέτο ':'Τραπέζι ')+esc(t.table)+'</span><span class="tot">'+eur(t.gross)+'</span></div>'+
+      '<div class="meta">'+t.orders+(t.orders===1?' παραγγελία':' παραγγελίες')+' · πριν '+mins(t.since)+'′ · <b>'+WORD[t.state]+'</b></div>'+
       '<button class="btn pri" type="button" style="margin-top:8px">Λογαριασμός</button></div>';
-  });
-  $('#tables').innerHTML=h||'<div class="empty">Δεν υπάρχουν ανοιχτά τραπέζια.</div>';
+  }).join('')||(floor.length?'':'<div class="empty">Δεν υπάρχουν ανοιχτά τραπέζια.</div>');
   var n=$('#nBill');n.hidden=!tablesList.length;n.textContent=tablesList.length;n.className='badge';
 }
 $('#tables').addEventListener('click',function(e){var c=e.target.closest('.tbc');if(c)openBill(c.dataset.t)});
+$('#plan').addEventListener('click',function(e){var b=e.target.closest('.pt');if(!b)return;if(openT(b.dataset.t))openBill(b.dataset.t);else openFree(b.dataset.t)});
+function orderFor(table){shut();setService((openT(table)||{}).takeaway?'takeaway_delivery':'dine_in');$('#table').value=table;setTab('new');window.scrollTo(0,0)}
+function resLines(table){return resToday.filter(function(x){return x.table_label===table}).map(function(x){return '<div class="pend">📅 '+x.time+' · '+esc(x.name)+' · '+x.people+' άτομα</div>'}).join('')}
+function openFree(table){
+  sheet('<h2>Τραπέζι '+esc(table)+' · Ελεύθερο</h2>'+resLines(table)+'<button class="btn pri" id="fo" type="button">Νέα παραγγελία</button><button class="btn sec" id="fr" type="button">Νέα κράτηση</button><button class="btn sec" id="fb" type="button">Πίσω</button>');
+  $('#fo').onclick=function(){orderFor(table)};$('#fr').onclick=function(){resForm(null,table,today())};$('#fb').onclick=shut;
+}
+
+/* ---------- λογαριασμός ---------- */
+function billRows(lines){return '<table class="bl"><thead><tr><th class="l">Ποσ.</th><th class="l">Πιάτο</th><th>Τιμή</th><th>Σύνολο</th></tr></thead><tbody>'+lines.map(function(l){return '<tr><td class="q l">'+qt(l)+'</td><td class="l">'+esc(l.name)+'</td><td>'+eur(Math.round(l.price*100))+(l.unit==='kg'?'/κιλό':'')+'</td><td><b>'+eur(l.total)+'</b></td></tr>'}).join('')+'</tbody></table>'}
 function openBill(table){
-  api('/api/staff/bill?table='+encodeURIComponent(table)).then(function(b){
-    if(!b.lines.length){toast('Το τραπέζι δεν έχει ανοιχτές παραγγελίες','bad');pollTables();return}
-    var h='<h2>Τραπέζι '+esc(b.table)+'</h2>'+(b.pending?'<div class="pend">Υπάρχουν '+b.pending+' παραγγελίες που δεν έχουν σερβιριστεί ακόμα.</div>':'')+
-      '<table class="bl"><thead><tr><th class="l">Ποσ.</th><th class="l">Πιάτο</th><th>Τιμή</th><th>Σύνολο</th></tr></thead><tbody>'+
-      b.lines.map(function(l){return '<tr><td class="q l">'+qt(l)+'</td><td class="l">'+esc(l.name)+'</td><td>'+eur(Math.round(l.price*100))+(l.unit==='kg'?'/κιλό':'')+'</td><td><b>'+eur(l.total)+'</b></td></tr>'}).join('')+'</tbody></table>'+
-      '<div class="bigtot"><span>ΣΥΝΟΛΟ</span><span>'+eur(b.gross)+'</span></div>'+
-      '<table class="bl small"><thead><tr><th class="l">ΦΠΑ</th><th>Καθαρή αξία</th><th>ΦΠΑ</th><th>Σύνολο</th></tr></thead><tbody>'+
-      b.rates.map(function(r){return '<tr><td class="l">'+r.rate+'%</td><td>'+eur(r.net)+'</td><td>'+eur(r.vat)+'</td><td>'+eur(r.gross)+'</td></tr>'}).join('')+'</tbody></table>'+
+  return api('/api/staff/bill?table='+encodeURIComponent(table)).then(function(b){
+    if(!b.orderIds.length){toast('Το τραπέζι δεν έχει ανοιχτές παραγγελίες','bad');shut();pollTables();return}
+    var t=openT(b.table)||{},asked=!!t.billAt;
+    sheet('<h2>'+(t.takeaway?'Πακέτο ':'Τραπέζι ')+esc(b.table)+'</h2>'+resLines(b.table)+(b.pending?'<div class="pend">Υπάρχουν '+b.pending+' παραγγελίες που δεν έχουν σερβιριστεί ακόμα.</div>':'')+
+      '<div class="row"><button class="btn sec" id="bnew" type="button" style="margin:0">+ Παραγγελία</button><button class="btn sec" id="bmove" type="button" style="margin:0">Μεταφορά / ένωση</button></div>'+
+      '<button class="btn sec" id="bask" type="button">'+(asked?'Δεν θέλει πια λογαριασμό':'Θέλει λογαριασμό')+'</button>'+
+      (b.lines.length?billRows(b.lines):'')+
+      (b.payments.length?'<table class="bl small"><tbody>'+b.payments.map(function(p){return '<tr><td class="l">Πληρώθηκαν '+new Date(p.at).toLocaleTimeString('el-GR',{hour:'2-digit',minute:'2-digit'})+(p.by?' · '+esc(p.by):'')+'</td><td>'+eur(p.gross)+' <button class="split" style="margin:0" type="button" data-pp="'+p.id+'">🖨</button></td></tr>'}).join('')+'</tbody></table>':'')+
+      '<div class="bigtot"><span>'+(b.payments.length?'ΥΠΟΛΟΙΠΟ':'ΣΥΝΟΛΟ')+'</span><span>'+eur(b.gross)+'</span></div>'+
+      (b.rates.length?'<table class="bl small"><thead><tr><th class="l">ΦΠΑ</th><th>Καθαρή αξία</th><th>ΦΠΑ</th><th>Σύνολο</th></tr></thead><tbody>'+b.rates.map(function(r){return '<tr><td class="l">'+r.rate+'%</td><td>'+eur(r.net)+'</td><td>'+eur(r.vat)+'</td><td>'+eur(r.gross)+'</td></tr>'}).join('')+'</tbody></table>':'')+
       '<div class="meta" style="margin:6px 0">Οι τιμές περιλαμβάνουν ΦΠΑ. Ενημερωτικός λογαριασμός, όχι φορολογικό παραστατικό.</div>'+
-      '<button class="btn sec" id="bprint" type="button">🖨 Εκτύπωση λογαριασμού</button>'+
-      '<button class="btn pri" id="bclose" type="button" style="margin-top:8px">Κλείσιμο τραπεζιού</button>'+
-      '<button class="btn sec" id="bback" type="button">Πίσω</button>';
-    $('#bsheet').innerHTML=h;$('#bbg').classList.add('on');
-    $('#bback').onclick=function(){$('#bbg').classList.remove('on')};
-    $('#bprint').onclick=function(){window.open('/bill?table='+encodeURIComponent(b.table)+'&print=1','_blank')};
+      (b.lines.length?'<button class="btn sec" id="bsplit" type="button">Χωριστός λογαριασμός</button><button class="btn sec" id="bprint" type="button">🖨 Εκτύπωση λογαριασμού</button>':'')+
+      '<button class="btn pri" id="bclose" type="button" style="margin-top:8px">Κλείσιμο τραπεζιού</button><button class="btn sec" id="bback" type="button">Πίσω</button>');
+    $('#bback').onclick=shut;
+    $('#bnew').onclick=function(){orderFor(b.table)};
+    $('#bmove').onclick=function(){openMove(b.table)};
+    $('#bask').onclick=function(){post('/api/staff/tables/ask-bill',{table:b.table,on:!asked}).then(pollTables).then(shut).catch(oops)};
     $('#bclose').onclick=function(){closeTable(b.table,!!b.pending)};
-  }).catch(function(er){if(er.message!=='auth')toast(er.message,'bad')});
+    if(b.lines.length){$('#bsplit').onclick=function(){openSplit(b)};$('#bprint').onclick=function(){window.open('/bill?table='+encodeURIComponent(b.table)+'&print=1','_blank')}}
+    Array.prototype.forEach.call(document.querySelectorAll('[data-pp]'),function(x){x.onclick=function(){window.open('/bill?payment='+x.dataset.pp+'&print=1','_blank')}});
+  }).catch(oops);
 }
-function closeTable(table,pending,force){
-  if(!force&&!confirm(pending?'Υπάρχουν πιάτα που δεν έχουν σερβιριστεί. Να κλείσει το τραπέζι παρ\' όλα αυτά;':'Να κλείσει το τραπέζι '+table+'; Οι παραγγελίες του θα φύγουν από τη λίστα.'))return;
-  api('/api/staff/tables/close',{method:'POST',body:JSON.stringify({table:table,force:!!pending||!!force})})
-  .then(function(){$('#bbg').classList.remove('on');toast('Το τραπέζι '+table+' έκλεισε','');pollTables();poll()})
-  .catch(function(er){if(er.message!=='auth')toast(er.message,'bad')});
+/* χωριστός λογαριασμός: διαλέγονται τα πιάτα που πληρώνονται τώρα, τα υπόλοιπα μένουν στο τραπέζι */
+function openSplit(b){
+  var sel={},pid=uid();
+  function sum(){return b.lines.reduce(function(a,l){return a+(sel[l.key]?Math.round(Math.round(l.price*100)*sel[l.key]):0)},0)}
+  function draw(){
+    sheet('<h2>Χωριστός λογαριασμός · '+esc(b.table)+'</h2><div class="meta">Διαλέξτε τι πληρώνεται τώρα.</div>'+b.lines.map(function(l,i){
+      var n=sel[l.key]||0;
+      return '<div class="line" data-i="'+i+'"><div class="top"><div class="nm">'+esc(l.name)+'<div class="meta">'+qt(l)+' · '+eur(l.total)+'</div></div><div class="step">'+
+        (l.unit==='kg'?'<button data-a="k" type="button" class="'+(n?'':'minus')+'" aria-pressed="'+!!n+'" aria-label="Επιλογή">'+(n?'✓':'+')+'</button>':'<button class="minus" data-a="-" type="button">−</button><b>'+n+'</b><button data-a="+" type="button">+</button>')+'</div></div></div>'}).join('')+
+      '<div class="bigtot"><span>ΠΛΗΡΩΝΟΥΝ ΤΩΡΑ</span><span>'+eur(sum())+'</span></div><div class="err" id="sperr"></div>'+
+      '<button class="btn pri" id="spok" type="button"'+(sum()?'':' disabled style="opacity:.45"')+'>Πληρώθηκαν</button><button class="btn sec" id="spback" type="button">Πίσω</button>');
+    $('#spback').onclick=function(){openBill(b.table)};
+  $('#bsheet').onclick=function(e){
+      var x=e.target.closest('.line button[data-a]');if(!x||x.closest('.line').dataset.i===undefined)return;
+      var l=b.lines[Number(x.closest('.line').dataset.i)],n=sel[l.key]||0,a=x.dataset.a;
+      sel[l.key]=a==='k'?(n?0:l.qty):a==='+'?Math.min(l.qty,n+1):Math.max(0,n-1);
+      var y=$('#bsheet').scrollTop;draw();$('#bsheet').scrollTop=y;
+    };
+    $('#spok').onclick=function(){
+      var btn=this,picks=Object.keys(sel).filter(function(k){return sel[k]}).map(function(k){return{key:k,qty:sel[k]}});
+      if(!confirm('Να καταχωρηθεί πληρωμή '+eur(sum())+'; Τα πιάτα αυτά φεύγουν από τον λογαριασμό του τραπεζιού.'))return;
+      btn.disabled=true;
+      post('/api/staff/pay',{table:b.table,lines:picks,by:waiter,clientId:pid}).then(function(r){toast('Πληρώθηκαν '+eur(r.payment.gross),'');pollTables();return openBill(b.table)}).catch(function(er){btn.disabled=false;if(er.message!=='auth')$('#sperr').textContent=er.message});
+    };
+  }
+  draw();
 }
+/* μεταφορά σε άλλο τραπέζι ή ένωση με ανοιχτό */
+function openMove(from){
+  var names=floor.map(function(f){return f.label});tablesList.forEach(function(t){if(!t.takeaway&&names.indexOf(t.table)<0)names.push(t.table)});
+  names=names.filter(function(n){return n!==from});
+  sheet('<h2>Μεταφορά του '+esc(from)+'</h2><div class="meta">Σε ελεύθερο τραπέζι γίνεται μεταφορά. Σε ανοιχτό γίνεται ένωση σε έναν λογαριασμό.</div><div class="pick">'+names.map(function(n){return '<button type="button" data-to="'+esc(n)+'">'+esc(n)+(openT(n)?'<small>ένωση</small>':'')+'</button>'}).join('')+'</div>'+
+    '<label for="mto">Ή γράψτε τραπέζι</label><div class="row"><input id="mto" maxlength="20" autocomplete="off"><button class="btn pri" id="mgo" type="button" style="width:auto;padding:13px 18px">Μεταφορά</button></div><button class="btn sec" id="mback" type="button">Πίσω</button>');
+  function go(to){
+    to=String(to||'').trim();if(!to){toast('Γράψτε τραπέζι','bad');return}
+    var occ=!!openT(to);
+    if(!confirm(occ?'Το '+to+' είναι ανοιχτό. Να ενωθεί το '+from+' με το '+to+' σε έναν λογαριασμό;':'Να μεταφερθεί το '+from+' στο '+to+';'))return;
+    post('/api/staff/tables/move',{from:from,to:to,merge:occ}).then(done,function(er){
+      if(!er.occupied)return oops(er);
+      if(confirm('Το '+to+' είναι ανοιχτό. Να ενωθούν σε έναν λογαριασμό;'))return post('/api/staff/tables/move',{from:from,to:to,merge:true}).then(done).catch(oops);
+    });
+  }
+  function done(r){toast('Το '+from+' πήγε στο '+r.table,'');poll();return pollTables().then(function(){return openBill(r.table)})}
+  $('#mback').onclick=function(){openBill(from)};$('#mgo').onclick=function(){go($('#mto').value)};
+  Array.prototype.forEach.call(document.querySelectorAll('[data-to]'),function(x){x.onclick=function(){go(x.dataset.to)}});
+}
+function closeTable(table,pending){
+  if(!confirm(pending?'Υπάρχουν πιάτα που δεν έχουν σερβιριστεί. Να κλείσει το τραπέζι παρ\' όλα αυτά;':'Να κλείσει το τραπέζι '+table+'; Οι παραγγελίες του θα φύγουν από τη λίστα.'))return;
+  post('/api/staff/tables/close',{table:table,force:!!pending}).then(function(){shut();toast('Το τραπέζι '+table+' έκλεισε','');pollTables();poll()}).catch(oops);
+}
+
+/* ---------- κρατήσεις ---------- */
+function loadRes(){
+  var d=$('#rday').value;
+  return api('/api/staff/reservations?day='+d).then(function(r){if($('#rday').value!==d)return;resv=r.reservations;drawRes()}).catch(oops);
+}
+function drawRes(){
+  $('#reslist').innerHTML=resv.map(function(x){
+    return '<div class="ord" data-r="'+x.id+'"><div class="hd"><span class="tb">'+x.time+' · '+esc(x.name)+'</span></div><div class="meta" style="font-size:15px">'+x.people+' άτομα · '+(x.table_label?'Τραπέζι '+esc(x.table_label):'Χωρίς τραπέζι')+(x.phone?' · <a href="tel:'+esc(x.phone.replace(/[^+\d]/g,''))+'">'+esc(x.phone)+'</a>':'')+'</div>'+(x.note?'<div class="pend">'+esc(x.note)+'</div>':'')+
+      '<div class="row" style="margin-top:8px"><button class="btn sec" data-e="1" type="button" style="padding:10px;font-size:14px;margin:0">Αλλαγή</button><button class="btn sec" data-x="1" type="button" style="padding:10px;font-size:14px;margin:0;color:var(--bad)">Διαγραφή</button></div></div>'}).join('')||'<div class="empty">Δεν υπάρχουν κρατήσεις για αυτή την ημέρα.</div>';
+}
+$('#rday').addEventListener('change',function(){if(!this.value)this.value=today();loadRes()});
+$('#radd').addEventListener('click',function(){resForm(null,'',$('#rday').value)});
+$('#reslist').addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;var id=Number(b.closest('[data-r]').dataset.r),x=resv.filter(function(q){return q.id===id})[0];if(!x)return;
+  if(b.dataset.e)return resForm(x);
+  if(!confirm('Να διαγραφεί η κράτηση '+x.time+' · '+x.name+';'))return;
+  api('/api/staff/reservations/'+id,{method:'DELETE'}).then(function(){loadRes();pollTables()}).catch(oops);
+});
+function resForm(x,table,day){
+  x=x||{day:day,time:'',name:'',phone:'',people:'',table_label:table||'',note:''};
+  var names=floor.map(function(f){return f.label});if(x.table_label&&names.indexOf(x.table_label)<0)names.push(x.table_label);
+  sheet('<h2>'+(x.id?'Αλλαγή κράτησης':'Νέα κράτηση')+'</h2><form id="rf"><div class="row"><div style="flex:1"><label for="r-day">Ημέρα</label><input id="r-day" type="date" value="'+esc(x.day)+'"></div><div style="flex:1"><label for="r-time">Ώρα</label><input id="r-time" type="time" value="'+esc(x.time)+'"></div></div>'+
+    '<label for="r-name">Όνομα</label><input id="r-name" maxlength="60" autocomplete="off" value="'+esc(x.name)+'"><div class="row"><div style="flex:1"><label for="r-people">Άτομα</label><input id="r-people" inputmode="numeric" maxlength="3" value="'+esc(x.people)+'"></div><div style="flex:2"><label for="r-phone">Τηλέφωνο</label><input id="r-phone" type="tel" maxlength="25" autocomplete="off" value="'+esc(x.phone)+'"></div></div>'+
+    '<label for="r-table">Τραπέζι</label><select id="r-table"><option value="">Χωρίς τραπέζι</option>'+names.map(function(n){return '<option'+(n===x.table_label?' selected':'')+' value="'+esc(n)+'">'+esc(n)+'</option>'}).join('')+'</select>'+
+    '<label for="r-note">Σχόλιο</label><input id="r-note" maxlength="200" autocomplete="off" value="'+esc(x.note)+'"><div class="err" id="rerr"></div><button class="btn pri" type="submit">Αποθήκευση</button><button class="btn sec" id="rback" type="button">Πίσω</button></form>');
+  $('#rback').onclick=shut;
+  $('#rf').onsubmit=function(e){
+    e.preventDefault();var sb=this.querySelector('[type=submit]');if(sb.disabled)return;sb.disabled=true;$('#rerr').textContent='';
+    post('/api/staff/reservations'+(x.id?'/'+x.id:''),{day:$('#r-day').value,time:$('#r-time').value,name:$('#r-name').value,people:$('#r-people').value,phone:$('#r-phone').value,table:$('#r-table').value,note:$('#r-note').value},x.id?'PUT':'POST')
+    .then(function(r){shut();$('#rday').value=r.reservation.day;toast('Η κράτηση αποθηκεύτηκε','');setTab('res');loadRes();pollTables()}).catch(function(er){sb.disabled=false;if(er.message!=='auth')$('#rerr').textContent=er.message});
+  };
+}
+$('#rday').value=today();
+$('#tRes').addEventListener('click',function(){setTab('res');loadRes()});
 
 // ενημέρωση εφαρμογής μόνο όταν δεν υπάρχει παραγγελία σε εξέλιξη ή ανοιχτό παράθυρο
 window.PWA_CAN_RELOAD=function(){return cartCount()===0&&!$('#bg').classList.contains('on')&&!$('#bbg').classList.contains('on')&&!$('#login').classList.contains('on')&&document.activeElement.tagName!=='INPUT'&&document.activeElement.tagName!=='TEXTAREA'};
 function start(){
   loadMenu().catch(function(){toast('Δεν φορτώθηκε ο κατάλογος','bad')});
-  poll();pollTables();clearInterval(pollT);pollT=setInterval(function(){if(!document.hidden){poll();pollTables()}},5000);
+  poll();pollTables();clearInterval(pollT);pollT=setInterval(function(){if(!document.hidden){poll();pollTables();if(tab==='res')loadRes()}},5000);
 }
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&$('#login').className.indexOf('on')<0){poll();loadMenu().catch(function(){})}});
 api('/api/staff/me').then(function(){start();if(location.hash==='#bill'){setTab('bill');pollTables()}}).catch(function(){});

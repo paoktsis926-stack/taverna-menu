@@ -22,6 +22,8 @@ try {
   const v = id => { const r = db.prepare('SELECT vat, vat_mode FROM items WHERE id=?').get(id); return r.vat + r.vat_mode; };
   assert.deepEqual([2, 3, 4, 5, 6, 8].map(v), ['24service', '13fixed', '13fixed', '24fixed', '13fixed', '24service']);
 
+  assert.deepEqual(db.prepare('SELECT station s FROM categories ORDER BY id').all().map(c => c.s), ['kitchen', 'bar', 'bar', 'kitchen']); // ποτά → μπαρ
+
   const sync = require('../menu-sync');
   const plan = sync.run(db, false);
   assert.equal(db.prepare('SELECT name FROM items WHERE id=1').get().name, 'Μπαρμπούνια (κιλό)', 'ο έλεγχος δεν αλλάζει τίποτα');

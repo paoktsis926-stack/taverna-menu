@@ -142,7 +142,7 @@ app.use('/api/menu', (req, res, next) => {
 });
 
 app.get('/health', (req, res) => res.json({ ok: true }));
-app.get('/robots.txt', (req, res) => res.type('text/plain').send('User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /waiter\nDisallow: /kitchen\nDisallow: /order\nDisallow: /bill\nDisallow: /app\nDisallow: /api/\nSitemap: ' + baseUrl(req) + '/sitemap.xml\n'));
+app.get('/robots.txt', (req, res) => res.type('text/plain').send('User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /waiter\nDisallow: /kitchen\nDisallow: /bar\nDisallow: /order\nDisallow: /bill\nDisallow: /app\nDisallow: /api/\nSitemap: ' + baseUrl(req) + '/sitemap.xml\n'));
 app.get('/sitemap.xml', (req, res) => { const url = (baseUrl(req) + '/').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); res.type('application/xml').send('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>' + url + '</loc></url></urlset>'); });
 
 app.post('/api/login', (req, res) => {
@@ -241,7 +241,7 @@ A.put('/categories/:id', (req, res) => {
   if (!c) return res.status(404).json({ error: 'Δεν βρέθηκε' });
   const b = { ...c, ...req.body }, name = str(b.name, 100);
   if (!name) return res.status(400).json({ error: 'Δώστε όνομα κατηγορίας' });
-  db.prepare('UPDATE categories SET name=?, name_en=?, name_bg=?, name_tr=?, visible=? WHERE id=?').run(name, str(b.name_en, 100), str(b.name_bg,100), str(b.name_tr,100), bool(b.visible), c.id);
+  db.prepare('UPDATE categories SET name=?, name_en=?, name_bg=?, name_tr=?, visible=?, station=? WHERE id=?').run(name, str(b.name_en, 100), str(b.name_bg,100), str(b.name_tr,100), bool(b.visible), b.station === 'bar' ? 'bar' : 'kitchen', c.id);
   res.json({ ok: true });
 });
 A.delete('/categories/:id', (req, res) => { db.prepare('DELETE FROM categories WHERE id=?').run(req.params.id); res.json({ ok: true }); });
@@ -348,6 +348,21 @@ A.get('/backup', (req, res) => {
   res.download(f, 'taverna-antigrafo-' + new Date().toISOString().slice(0, 10) + '.db', { dotfiles: 'allow' });
 });
 
+// Πλάνο τραπεζιών
+const floor = require('./floor').createFloor(db);
+A.get('/floor', (req, res) => res.json({ tables: floor.list() }));
+A.put('/floor', (req, res) => { const r = floor.save(req.body && req.body.tables); if (r.error) return res.status(r.code || 400).json({ error: r.error }); res.json(r); });
+// Κατάλογος A3 για τυπογραφείο, από τις τρέχουσες τιμές
+A.get('/press-pdf', async (req, res, next) => {
+  try {
+    const press = require('./press-pdf'), lang = String(req.query.lang || 'el');
+    if (!press.LANGS.includes(lang)) return res.status(400).json({ error: 'Άγνωστη γλώσσα' });
+    const r = await press.build(db, lang), d = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Athens' });
+    res.set('Content-Disposition', `attachment; filename="Katalogos_A3_${lang.toUpperCase()}_typografeio_bleed3mm_${d}.pdf"`);
+    res.type('application/pdf').send(r.bytes);
+  } catch (e) { next(e); }
+});
+
 app.use('/api/admin', A);
 
 // ---------- Σελίδες ----------
@@ -361,7 +376,7 @@ const BUILD = (() => {
     if (e.isDirectory()) walk(f); else if (e.name !== '.DS_Store') { h.update(path.relative(pub, f)); h.update(fs.readFileSync(f)); }
   });
   walk(pub);
-  for (const f of [__filename, path.join(__dirname, 'orders.js'), path.join(__dirname, 'vat.js')]) h.update(fs.readFileSync(f));
+  for (const f of [__filename, path.join(__dirname, 'orders.js'), path.join(__dirname, 'vat.js'), path.join(__dirname, 'floor.js')]) h.update(fs.readFileSync(f));
   h.update(PKG_VERSION);
   return h.digest('hex').slice(0, 10);
 })();
@@ -373,7 +388,7 @@ app.get('/api/version', (req, res) => res.json({ version: PKG_VERSION, build: BU
 app.get('/app', (req, res) => { res.set('Cache-Control', 'no-store'); res.sendFile(path.join(pub, 'app.html')); });
 // ---------- Παραγγελίες (σερβιτόροι → κουζίνα) ----------
 require('./orders').mountOrders(app, db, {
-  sign, getCookie, safeEq, attempts, adminAuthed: authed, path, pub,
+  floor, sign, getCookie, safeEq, attempts, adminAuthed: authed, path, pub,
   adminPassword: ADMIN_PASSWORD, staffPassword: process.env.STAFF_PASSWORD || '',
 });
 app.get('/admin', (req, res) => res.sendFile(path.join(pub, 'admin.html')));

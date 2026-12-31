@@ -73,6 +73,7 @@ dialog{border:0;border-radius:16px;padding:18px;width:min(480px,94vw)}dialog::ba
  main{padding:16px}.tools,.two{grid-template-columns:1fr}.trr{grid-template-columns:1fr}
 }
 
+#fl-board{position:relative;width:min(100%,640px);aspect-ratio:1/1;background:#fff;border:1px solid var(--line);border-radius:16px;touch-action:none}.fl-t{position:absolute;width:13%;aspect-ratio:1/1;transform:translate(-50%,-50%)!important;background:var(--sea);color:#fff;border:0;border-radius:14px;font:800 16px system-ui;padding:2px;overflow:hidden;overflow-wrap:anywhere;cursor:grab;touch-action:none}.fl-t:hover{background:var(--sea2)}.fl-t.sel{outline:3px solid var(--gold);outline-offset:2px}
 #t-look h1{margin-bottom:2px}.dz-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 12px}.dz-bar .grow{flex:1}
 .seg{display:inline-flex;border:1px solid #d5ddd8;border-radius:12px;overflow:hidden;background:#fffefa}.seg button{border:0;border-radius:0;padding:9px 14px;background:transparent}.seg button.on{background:var(--sea);color:#fff}
 .dz-body{display:grid;grid-template-columns:350px 1fr;gap:16px;align-items:start}
@@ -101,7 +102,7 @@ dialog{border:0;border-radius:16px;padding:18px;width:min(480px,94vw)}dialog::ba
     <nav id="nv">
       <button data-t="dash" class="on">Dashboard</button><button data-t="prod">Προϊόντα</button>
       <button data-t="tr">Μεταφράσεις</button><button data-t="price">Τιμές</button>
-      <button data-t="print">PDF, QR, Table tents</button><button data-t="hist">Ιστορικό παραγγελιών</button><button data-t="stats">Αναλυτικά</button><button data-t="look">Σχεδιασμός</button><button data-t="set">Ρυθμίσεις</button>
+      <button data-t="print">PDF, QR, Table tents</button><button data-t="floor">Πλάνο τραπεζιών</button><button data-t="hist">Ιστορικό παραγγελιών</button><button data-t="stats">Αναλυτικά</button><button data-t="look">Σχεδιασμός</button><button data-t="set">Ρυθμίσεις</button>
     </nav>
     <div class="sf"><a href="/app">Σουίτα (αρχική)</a><a href="/" target="_blank">Δημόσιο μενού</a><button id="out">Έξοδος</button></div>
   </aside>
@@ -161,9 +162,18 @@ dialog{border:0;border-radius:16px;padding:18px;width:min(480px,94vw)}dialog::ba
         <div class="card"><h3 style="margin-top:0">Εκτυπώσιμο μενού (PDF)</h3>
           <p>Ανοίγει στο χαρτί που έχεις ορίσει στον Σχεδιασμό (προεπιλογή A3). Στην εκτύπωση διάλεξε «Αποθήκευση ως PDF».</p>
           <div class="btns"><a href="/print" target="_blank">Άνοιγμα για εκτύπωση</a></div>
+          <h3>Κατάλογος A3 για τυπογραφείο</h3><p>Το σχέδιο των έντυπων καταλόγων, με τα πιάτα και τις τιμές που έχει τώρα το μενού. Ξάκρισμα 3 mm.</p>
+          <div class="btns"><a href="/api/admin/press-pdf?lang=el">Ελληνικά</a><a href="/api/admin/press-pdf?lang=en">English</a><a href="/api/admin/press-pdf?lang=bg">Български</a><a href="/api/admin/press-pdf?lang=tr">Türkçe</a></div>
           <h3>Table tents</h3><p>50 μοναδικές κάρτες QR, μία για κάθε τραπέζι. 10 ανά A4 — 5 σελίδες, έτοιμες για εκτύπωση, κοπή και δίπλωμα.</p>
           <div class="btns"><a href="/print?mode=tents" target="_blank">Άνοιγμα table tents</a></div></div>
       </div>
+    </section>
+
+    <section id="t-floor" hidden>
+      <h1>Πλάνο τραπεζιών</h1><p class="sub">Πρόσθεσε τα τραπέζια και σύρε τα στη θέση που έχουν στο μαγαζί. Έτσι θα τα βλέπει ο σερβιτόρος. Οι κρατήσεις γράφονται από την οθόνη σερβιτόρου.</p>
+      <div class="bt"><input id="fl-name" maxlength="20" placeholder="Αριθμός ή όνομα, π.χ. 7" style="width:230px"><button type="button" class="gold" id="fl-add">Προσθήκη τραπεζιού</button><button type="button" class="pri" id="fl-save">Αποθήκευση πλάνου</button></div>
+      <p id="fl-msg"></p><div id="fl-board"></div>
+      <div class="bt" id="fl-ed" style="margin-top:12px" hidden><input id="fl-ren" maxlength="20" aria-label="Όνομα τραπεζιού" style="width:230px"><button type="button" id="fl-ok">Αλλαγή ονόματος</button><button type="button" class="dng" id="fl-del">Αφαίρεση τραπεζιού</button></div>
     </section>
 
     <section id="t-hist" hidden>
@@ -263,7 +273,7 @@ function prod(){
     const its=c.items.filter(i=>(!q||(i.name+' '+i.name_en).toLowerCase().includes(q))&&(!fs||(fs==='on')===!!i.available));
     if((q||fs)&&!its.length)return '';
     return `<div class="cat ${c.visible?'':'hid'}" data-c="${c.id}" draggable="true" title="Σύρε για αλλαγή σειράς"><div class="h"><b>${esc(c.name)}${c.name_en?` <small>${esc(c.name_en)}</small>`:''}${c.visible?'':' (κρυφή)'}</b>
-      <button class="ic" data-a="cup" title="Πάνω">↑</button><button class="ic" data-a="cdn" title="Κάτω">↓</button>
+      <select data-station="${c.id}" aria-label="Οθόνη" style="width:auto;padding:8px"><option value="kitchen">Οθόνη: Κουζίνα</option><option value="bar"${c.station==='bar'?' selected':''}>Οθόνη: Μπαρ</option></select><button class="ic" data-a="cup" title="Πάνω">↑</button><button class="ic" data-a="cdn" title="Κάτω">↓</button>
       <button data-a="cvis">${c.visible?'Απόκρυψη':'Εμφάνιση'}</button><button data-a="cren">Μετονομασία</button>
       <button class="dng" data-a="cdel">Διαγραφή</button><button class="pri" data-a="iadd">Νέο πιάτο</button></div>`+
       its.map(i=>`<div class="it ${i.available?'':'off'}" data-i="${i.id}" draggable="true" title="Σύρε για αλλαγή σειράς">${safeImageUrl(i.image_url)?`<img class="thumb" src="${esc(safeImageUrl(i.image_url))}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}<div class="t">${esc(i.name)}<small>${esc(i.name_en)}${i.description?' · '+esc(i.description):''}${i.allergens?' · Αλλεργιογόνα: '+esc(i.allergens):''}</small></div>
@@ -271,6 +281,7 @@ function prod(){
         <button class="ic" data-a="iup">↑</button><button class="ic" data-a="idn">↓</button>
         <button data-a="iav">${i.available?'Εξαντλήθηκε':'Διαθέσιμο'}</button><button data-a="ied">Επεξεργασία</button><button class="dng" data-a="idel">Διαγραφή</button></div>`).join('')+'</div>'}).join('');
   $('#cats').innerHTML=html||'<p>Δεν βρέθηκαν αποτελέσματα.</p>'}
+$('#cats').addEventListener('change',async e=>{const id=e.target.dataset.station;if(!id)return;try{await api('/admin/categories/'+id,'PUT',{station:e.target.value});await load()}catch(x){fail(x)}});
 ['#q','#fc','#fs'].forEach(s=>$(s).addEventListener('input',prod));
 
 async function move(list,id,dir,table){
@@ -484,7 +495,25 @@ async function hist(more){
     const h=r.orders.map(o=>`<div class="card" style="margin-bottom:8px;padding:12px 14px${o.status==='cancelled'?';border-color:var(--red)':''}"><b>#${o.id} · ${o.service_mode==='takeaway_delivery'?'Πακέτο':'Τραπέζι'} ${esc(o.table_label)}</b> · ${hdt(o.created_at)}${o.waiter?' · '+esc(o.waiter):''} · ${o.closed_at&&o.status!=='cancelled'?'Έκλεισε':HST[o.status]}${o.status==='cancelled'?`<div class="err">Διαγράφηκε από: ${esc(o.cancelled_by||'—')}${o.cancelled_at?' · '+hdt(o.cancelled_at):''}</div>`:''}<div style="color:var(--mute)">${o.items.map(l=>(l.unit==='kg'?String(l.qty).replace('.',',')+' κιλά ':l.qty+'× ')+esc(l.name)).join(', ')}</div></div>`).join('');
     $('#hist').innerHTML=(more?$('#hist').innerHTML:'')+h||'<p>Δεν υπάρχουν παραγγελίες.</p>';$('#h-more').hidden=r.orders.length<100}catch(x){fail(x)}}
 $('#h-can').onchange=()=>hist();$('#h-more').onclick=()=>hist(true);
-function go(t){if(t==='hist')hist();if(t==='look')setTimeout(dzFit,30);$$('#nv [data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$$('main > section').forEach(s=>s.hidden=s.id!=='t-'+t)}
+/* ---------- πλάνο τραπεζιών ---------- */
+let FL=[],FS=null,FD=false;
+const flMsg=(t,ok)=>{$('#fl-msg').className=ok?'ok':'err';$('#fl-msg').textContent=t};
+async function floorLoad(){if(FD)return;try{FL=(await api('/admin/floor')).tables;FS=null;flDraw()}catch(x){fail(x)}}
+function flDraw(){$('#fl-board').innerHTML=FL.map((t,i)=>`<button type="button" class="fl-t${i===FS?' sel':''}" data-f="${i}" style="left:${t.x}%;top:${t.y}%">${esc(t.label)}</button>`).join('');$('#fl-ed').hidden=FS===null;if(FS!==null)$('#fl-ren').value=FL[FS].label}
+function flDirty(){FD=true;flMsg('Υπάρχουν αλλαγές που δεν έχουν αποθηκευτεί.')}
+$('#fl-add').onclick=()=>{const n=$('#fl-name').value.trim();if(!n)return flMsg('Γράψε αριθμό ή όνομα τραπεζιού.');if(FL.some(t=>t.label===n))return flMsg('Το τραπέζι «'+n+'» υπάρχει ήδη.');
+  let p=null;for(let y=9;y<95&&!p;y+=16)for(let x=9;x<95;x+=16)if(!FL.some(t=>Math.abs(t.x-x)<13&&Math.abs(t.y-y)<13)){p={x,y};break}
+  FL.push({label:n,...(p||{x:50,y:50})});FS=FL.length-1;$('#fl-name').value=/^\d+$/.test(n)?String(+n+1):'';flDraw();flDirty()};
+$('#fl-name').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#fl-add').click()}});
+$('#fl-ok').onclick=()=>{const n=$('#fl-ren').value.trim();if(!n)return;FL[FS].label=n;flDraw();flDirty()};
+$('#fl-del').onclick=()=>{FL.splice(FS,1);FS=null;flDraw();flDirty()};
+$('#fl-save').onclick=async()=>{try{FL=(await api('/admin/floor','PUT',{tables:FL})).tables;FD=false;FS=null;flDraw();flMsg('Αποθηκεύτηκε.',true)}catch(x){flMsg(x.message)}};
+$('#fl-board').addEventListener('pointerdown',e=>{const b=e.target.closest('.fl-t');if(!b)return;e.preventDefault();FS=+b.dataset.f;flDraw();
+  const bd=$('#fl-board'),r=bd.getBoundingClientRect(),t=FL[FS],sx=e.clientX,sy=e.clientY,ox=t.x,oy=t.y,el=bd.querySelector(`[data-f="${FS}"]`);
+  const mv=ev=>{const lim=v=>Math.round(Math.min(93,Math.max(7,v))*2)/2;t.x=lim(ox+(ev.clientX-sx)/r.width*100);t.y=lim(oy+(ev.clientY-sy)/r.height*100);el.style.left=t.x+'%';el.style.top=t.y+'%'};
+  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);if(t.x!==ox||t.y!==oy)flDirty()};
+  addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)});
+function go(t){if(t==='floor')floorLoad();if(t==='hist')hist();if(t==='look')setTimeout(dzFit,30);$$('#nv [data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$$('main > section').forEach(s=>s.hidden=s.id!=='t-'+t)}
 $$('#nv [data-t]').forEach(b=>b.onclick=()=>go(b.dataset.t));
 $$('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
 $('#out').onclick=async()=>{await api('/logout','POST');view(false)};

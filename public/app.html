@@ -51,7 +51,8 @@ button.gold{background:var(--gold)}.row{display:flex;gap:8px}.row input{flex:1}
   <div class="grid">
     <a class="tile" href="/waiter"><span class="badge ready" id="bReady" hidden></span><img src="/icons/waiter-192.png" alt="">Σερβιτόρος<span class="t2">Παραγγελίες</span></a>
     <a class="tile" href="/kitchen"><span class="badge" id="bKitchen" hidden></span><img src="/icons/kitchen-192.png" alt="">Κουζίνα<span class="t2">Οθόνη παραγγελιών</span></a>
-    <a class="tile" href="/waiter#bill"><span class="badge" id="bBills" hidden></span><span class="emoji">🧾</span>Λογαριασμοί<span class="t2">Τραπέζια και ΦΠΑ</span></a>
+    <a class="tile" href="/bar"><span class="badge" id="bBar" hidden></span><img src="/icons/bar-192.png" alt="">Μπαρ<span class="t2">Οθόνη ποτών</span></a>
+    <a class="tile" href="/waiter#bill"><span class="badge" id="bBills" hidden></span><span class="emoji">🧾</span>Τραπέζια<span class="t2">Πλάνο και λογαριασμοί</span></a>
     <a class="tile" href="/admin"><img src="/icons/admin-192.png" alt="">Διαχείριση<span class="t2">Μενού, τιμές, σχεδιασμός</span></a>
     <a class="tile" href="/"><span class="emoji">📱</span>Ψηφιακό μενού<span class="t2">Όπως το βλέπει ο πελάτης</span></a>
     <a class="tile" href="/print"><span class="emoji">🖨</span>PDF μενού<span class="t2">Εκτύπωση</span></a>
@@ -85,13 +86,14 @@ fetch('/api/version',{cache:'no-store'}).then(function(r){return r.json()}).then
 function badge(id,n){var b=$(id);b.hidden=!n;b.textContent=n}
 function poll(){
   Promise.all([fetch('/api/staff/orders',{credentials:'same-origin',cache:'no-store'}),fetch('/api/staff/tables',{credentials:'same-origin',cache:'no-store'})]).then(function(a){
-    if(a[0].status===401||a[1].status===401){$('#lf').hidden=false;$('#liveMsg').textContent='Συνδεθείτε με τον κωδικό προσωπικού για να βλέπετε πόσες παραγγελίες είναι ενεργές.';badge('#bReady',0);badge('#bKitchen',0);badge('#bBills',0);return}
+    if(a[0].status===401||a[1].status===401){$('#lf').hidden=false;$('#liveMsg').textContent='Συνδεθείτε με τον κωδικό προσωπικού για να βλέπετε πόσες παραγγελίες είναι ενεργές.';badge('#bReady',0);badge('#bKitchen',0);badge('#bBar',0);badge('#bBills',0);return}
     return Promise.all([a[0].json(),a[1].json()]).then(function(r){
       var o=r[0].orders||[],t=r[1].tables||[];
-      var ready=o.filter(function(x){return x.status==='ready'}).length,kit=o.length-ready;
+      var on=function(k){return o.filter(function(x){return x[k]==='new'||x[k]==='preparing'}).length};
+      var ready=o.filter(function(x){return x.st_kitchen==='ready'||x.st_bar==='ready'}).length,kit=on('st_kitchen'),bar=on('st_bar');badge('#bBar',bar);
       badge('#bReady',ready);badge('#bKitchen',kit);badge('#bBills',t.length);
       $('#lf').hidden=true;$('#lerr').textContent='';
-      $('#liveMsg').textContent=kit+' στην κουζίνα · '+ready+' έτοιμες για σερβίρισμα · '+t.length+' ανοιχτά τραπέζια';
+      $('#liveMsg').textContent=kit+' στην κουζίνα · '+bar+' στο μπαρ · '+ready+' έτοιμες για σερβίρισμα · '+t.length+' ανοιχτά τραπέζια';
     });
   }).catch(function(){setOnline(false)});
 }

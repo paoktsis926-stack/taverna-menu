@@ -37,6 +37,7 @@ function seed(db, force) {
     // αλκοολούχα ποτά: ΦΠΑ 24%· αναψυκτικά/καφέδες 24% στο τραπέζι και 13% πακέτο· τα υπόλοιπα 13%
     db.exec("UPDATE items SET vat = 24 WHERE category_id IN (SELECT id FROM categories WHERE name IN ('Μπύρες','Ούζα','Τσίπουρα','Ρετσίνες','Κρασιά'))");
     require('./vat').applySoftDrinks(db);
+    require('./vat').drinksToBar(db);
   })();
   return true;
 }
