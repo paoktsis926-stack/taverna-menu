@@ -8,9 +8,10 @@ if (Database) db = new Database(':memory:');
 else { const { DatabaseSync } = require('node:sqlite'); db = new DatabaseSync(':memory:'); }
 db.exec(`
 CREATE TABLE categories (id INTEGER PRIMARY KEY, name TEXT);
-CREATE TABLE items (id INTEGER PRIMARY KEY, category_id INTEGER, name TEXT, available INTEGER DEFAULT 1, price REAL DEFAULT 0, vat INTEGER DEFAULT 13, unit TEXT DEFAULT 'piece');
+CREATE TABLE items (id INTEGER PRIMARY KEY, category_id INTEGER, name TEXT, available INTEGER DEFAULT 1, price REAL DEFAULT 0, vat INTEGER DEFAULT 13, unit TEXT DEFAULT 'piece', vat_mode TEXT DEFAULT 'fixed');
 INSERT INTO categories VALUES (1,'Ψάρια');
-INSERT INTO items VALUES (1,1,'Τσιπούρες',1,40,13,'piece'),(2,1,'Γαύρος',1,8,13,'piece'),(3,1,'Εξαντλημένο',0,5,13,'piece'),(4,1,'Μπύρα',1,4.5,24,'piece'),(5,1,'Μπαρμπούνια',1,60,13,'kg');`);
+INSERT INTO items(id,category_id,name,available,price,vat,unit) VALUES (1,1,'Τσιπούρες',1,40,13,'piece'),(2,1,'Γαύρος',1,8,13,'piece'),(3,1,'Εξαντλημένο',0,5,13,'piece'),(4,1,'Μπύρα',1,4.5,24,'piece'),(5,1,'Μπαρμπούνια',1,60,13,'kg');
+INSERT INTO items VALUES (6,1,'Αναψυκτικό',1,2,24,'piece','service');`);
 const { createOrders } = require('../orders');
 const o = createOrders(db);
 
@@ -35,6 +36,7 @@ assert.equal(r.order.status, 'new');
 // διπλή αποστολή (ίδιο clientId) δεν δημιουργεί δεύτερη παραγγελία
 const dup = o.create({ table: 'Βεράντα 2', clientId: 'abcd-1234-efgh', items: [{ id: 1, qty: 2 }] });
 assert.ok(dup.duplicate);
+assert.equal(dup.order.items.length, 1); // άλλαξε πριν ξεκινήσει η κουζίνα → ισχύει το νεότερο
 assert.equal(o.list().length, 1);
 
 // καταστάσεις
@@ -51,10 +53,30 @@ assert.ok(o.setStatus(id, 'foo').error);
 // χειροκίνητη διαγραφή
 const d = o.create({ table: '3', items: [{ id: 2, qty: 1 }] }).order;
 assert.equal(o.get(d.id).items.length, 1);
-assert.ok(o.remove(d.id).ok);
-assert.equal(o.get(d.id), null);
+assert.ok(o.remove(d.id, 'Μαρία').ok);
+assert.equal(o.get(d.id).status, 'cancelled'); // μένει στο ιστορικό με όνομα
+assert.equal(o.get(d.id).cancelled_by, 'Μαρία');
+assert.equal(o.get(d.id).items.length, 1);
+assert.equal(o.bill('3').gross, 0);
+assert.ok(!o.list().some(x => x.id === d.id));
 assert.equal(o.remove(d.id).code, 404);
-assert.equal(db.prepare('SELECT COUNT(*) n FROM order_items WHERE order_id = ?').get(d.id).n, 0);
+assert.equal(o.cancelledSince(6e4).length, 1);
+assert.equal(o.history(true, 0)[0].id, d.id);
+
+// ίδιο clientId με αλλαγμένο περιεχόμενο: δεν χάνονται πιάτα
+const e1 = o.create({ table: '20', clientId: 'retry-0001', items: [{ id: 2, qty: 1 }] }).order;
+const e2 = o.create({ table: '20', clientId: 'retry-0001', items: [{ id: 2, qty: 1 }, { id: 4, qty: 2 }] });
+assert.ok(e2.updated); assert.equal(e2.order.id, e1.id); assert.equal(e2.order.items.length, 2); assert.ok(e2.order.edited_at);
+o.setStatus(e1.id, 'preparing');
+const e3 = o.create({ table: '20', clientId: 'retry-0001', items: [{ id: 2, qty: 5 }] });
+assert.equal(e3.code, 409); assert.ok(e3.arrived); assert.equal(o.get(e1.id).items.length, 2);
+assert.ok(o.create({ table: '20', clientId: 'retry-0001', items: [{ id: 4, qty: 2 }, { id: 2, qty: 1 }] }).duplicate);
+o.closeTable('20', true); assert.equal(o.remove(e1.id).code, 409); // κλειστό τραπέζι: δεν διαγράφεται
+
+// ΦΠΑ τραπέζι / πακέτο
+const vatOf = service => o.create({ table: 'Νίκος', service, items: [{ id: 6, qty: 1 }, { id: 2, qty: 1 }, { id: 4, qty: 1 }] }).order.items.map(l => l.vat);
+assert.deepEqual(vatOf('dine_in'), [24, 13, 24]);
+assert.deepEqual(vatOf('takeaway_delivery'), [13, 13, 24]);
 
 // ---------- λογαριασμός με ΦΠΑ 13% / 24% ----------
 const b1 = o.create({ table: '7', items: [{ id: 1, qty: 2 }, { id: 4, qty: 1 }] }).order;
@@ -108,6 +130,11 @@ assert.equal(db.prepare("SELECT COUNT(*) n FROM orders WHERE table_label = '007'
 
 // καθαρισμός παλιών
 db.exec(`UPDATE orders SET created_at = 1`);
+const openN = db.prepare("SELECT COUNT(*) n FROM orders WHERE closed_at IS NULL AND status != 'cancelled'").get().n;
+assert.ok(openN > 0);
+o.cleanup();
+assert.equal(db.prepare('SELECT COUNT(*) n FROM orders').get().n, openN); // ανοιχτά τραπέζια δεν σβήνονται ποτέ
+db.exec('UPDATE orders SET closed_at = 2');
 o.cleanup();
 assert.equal(db.prepare('SELECT COUNT(*) n FROM orders').get().n, 0);
 assert.equal(db.prepare('SELECT COUNT(*) n FROM order_items').get().n, 0);

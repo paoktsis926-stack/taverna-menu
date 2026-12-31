@@ -66,7 +66,7 @@ function draw(o,name){
   o.items.forEach(function(l){var c=l.category||'';if(!(c in idx)){idx[c]=groups.length;groups.push({c:c,l:[]})}groups[idx[c]].l.push(l)});
   var n=pcs(o.items);
   var h='<div class="sheet"><div class="top"><div><div class="rest">'+esc(name)+'</div><div class="title">ΠΑΡΑΓΓΕΛΙΑ ΚΟΥΖΙΝΑΣ</div></div><div class="no">Νο '+o.id+'</div></div>'+
-    '<div class="tableBox"><small>ΤΡΑΠΕΖΙ</small><b>'+esc(o.table_label)+'</b></div>'+
+    '<div class="tableBox"><small>'+(o.service_mode==='takeaway_delivery'?'ΠΑΚΕΤΟ':'ΤΡΑΠΕΖΙ')+'</small><b>'+esc(o.table_label)+'</b></div>'+
     '<div class="meta"><div><b>Ημερομηνία:</b>'+esc(fmtD)+'</div><div><b>Ώρα:</b>'+esc(fmtT)+'</div>'+
     '<div><b>Σερβιτόρος:</b>'+esc(o.waiter||'—')+'</div><div><b>Σύνολο:</b>'+n+(n===1?' τεμάχιο':' τεμάχια')+'</div></div>';
   groups.forEach(function(g){

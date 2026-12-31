@@ -1,7 +1,7 @@
 /* Εγγραφή του service worker και σωστή ενημέρωση εφαρμογής.
    data-update="banner" : εμφανίζει κουμπί «Ενημέρωση» (διαχείριση, για να μη χαθούν μη αποθηκευμένες αλλαγές)
    data-update="safe"   : ενημερώνεται μόνο όταν η σελίδα λέει ότι είναι ασφαλές (window.PWA_CAN_RELOAD) — σερβιτόρος
-   data-update="idle"   : ενημερώνεται σε λίγα δευτερόλεπτα (οθόνη κουζίνας) */
+   data-update="idle"   : ενημερώνεται μόνη της μόλις η σελίδα πει ότι είναι ελεύθερη (οθόνη κουζίνας χωρίς παραγγελίες) */
 (function () {
   'use strict';
   if (!('serviceWorker' in navigator)) return;
@@ -35,8 +35,9 @@
   function offer(worker) {
     if (timer) return;
     if (mode === 'idle') {
-      showBar('Νέα έκδοση — γίνεται ενημέρωση…', false);
-      timer = setTimeout(function () { apply(worker); }, 4000);
+      // κουζίνα: μόνο όταν δεν υπάρχουν παραγγελίες στην οθόνη
+      var free = function () { return typeof window.PWA_CAN_RELOAD === 'function' ? window.PWA_CAN_RELOAD() : true; };
+      timer = setInterval(function () { if (free()) { showBar('Νέα έκδοση — γίνεται ενημέρωση…', false); apply(worker); } }, 4000);
     } else if (mode === 'safe') {
       var go = function () { return typeof window.PWA_CAN_RELOAD === 'function' ? window.PWA_CAN_RELOAD() : true; };
       showBar('Υπάρχει νέα έκδοση. Θα ενημερωθεί μόλις ολοκληρώσετε την ενέργειά σας.', true, function () { apply(worker); });

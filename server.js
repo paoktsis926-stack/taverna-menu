@@ -26,6 +26,12 @@ const loadSecret = () => {
   return v;
 };
 const SECRET = loadSecret();
+// Αυτόματο αντίγραφο ασφαλείας: στην εκκίνηση και μετά έλεγχος κάθε ώρα (ένα την ημέρα)
+const backup = require('./backup');
+const BACKUP_DIR = backup.dirFor(process.env.DB_PATH || path.join(__dirname, 'data', 'menu.db'));
+const runBackup = () => { try { const f = backup.daily(db, BACKUP_DIR); if (f) console.log('Αντίγραφο ασφαλείας:', f); } catch (e) { console.error('Το αντίγραφο ασφαλείας απέτυχε:', e.message); } };
+runBackup();
+setInterval(runBackup, 3600e3).unref();
 if (seed(db, false)) console.log('Φορτώθηκε το αρχικό μενού από το menu-seed.txt');
 const applyInitialTranslations = db.transaction(() => {
   for (const c of db.prepare('SELECT id,name,name_bg,name_tr FROM categories').all()) {
@@ -240,6 +246,7 @@ A.put('/categories/:id', (req, res) => {
 });
 A.delete('/categories/:id', (req, res) => { db.prepare('DELETE FROM categories WHERE id=?').run(req.params.id); res.json({ ok: true }); });
 
+const vatMode = v => (v === 'service' ? 'service' : 'fixed'); // service: 24% στο τραπέζι, 13% πακέτο
 const unitVal = v => (v === 'kg' ? 'kg' : 'piece'); // τιμή ανά μερίδα ή ανά κιλό
 const vatVal = v => (Number(v) === 24 ? 24 : 13); // επιτρέπονται μόνο 13% και 24%
 A.post('/items', (req, res) => {
@@ -251,7 +258,7 @@ A.post('/items', (req, res) => {
   const sort = db.prepare('SELECT COALESCE(MAX(sort),0)+1 n FROM items WHERE category_id=?').get(b.category_id).n;
   const newId = db.prepare('INSERT INTO items(category_id,name,name_en,name_bg,name_tr,description,description_en,description_bg,description_tr,price,available,sort,allergens,allergens_en,allergens_bg,allergens_tr,image_url,allergen_codes,popular) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
     .run(b.category_id, name, str(b.name_en,150), str(b.name_bg,150), str(b.name_tr,150), str(b.description,400), str(b.description_en,400), str(b.description_bg,400), str(b.description_tr,400), num(b.price), bool(b.available ?? 1), sort, str(b.allergens,300), str(b.allergens_en,300), str(b.allergens_bg,300), str(b.allergens_tr,300), image, allergenCodes(b.allergen_codes), bool(b.popular ?? 0)).lastInsertRowid;
-  db.prepare('UPDATE items SET vat=?, unit=? WHERE id=?').run(vatVal(b.vat), unitVal(b.unit), newId);
+  db.prepare('UPDATE items SET vat=?, vat_mode=?, unit=? WHERE id=?').run(b.vat_mode === 'service' ? 24 : vatVal(b.vat), vatMode(b.vat_mode), unitVal(b.unit), newId);
   res.json({ id: newId });
 });
 A.put('/items/:id', (req, res) => {
@@ -263,12 +270,13 @@ A.put('/items/:id', (req, res) => {
   if (image === null) return res.status(400).json({ error: 'Η φωτογραφία πρέπει να έχει έγκυρο URL HTTPS.' });
   db.prepare('UPDATE items SET category_id=?,name=?,name_en=?,name_bg=?,name_tr=?,description=?,description_en=?,description_bg=?,description_tr=?,price=?,available=?,allergens=?,allergens_en=?,allergens_bg=?,allergens_tr=?,image_url=?,allergen_codes=?,popular=? WHERE id=?')
     .run(b.category_id, name, str(b.name_en,150), str(b.name_bg,150), str(b.name_tr,150), str(b.description,400), str(b.description_en,400), str(b.description_bg,400), str(b.description_tr,400), num(b.price), bool(b.available), str(b.allergens,300), str(b.allergens_en,300), str(b.allergens_bg,300), str(b.allergens_tr,300), image, allergenCodes(b.allergen_codes ?? it.allergen_codes), bool(b.popular ?? it.popular), it.id);
-  db.prepare('UPDATE items SET vat=?, unit=? WHERE id=?').run(vatVal(b.vat ?? it.vat), unitVal(b.unit), it.id);
+  db.prepare('UPDATE items SET vat=?, vat_mode=?, unit=? WHERE id=?').run(b.vat_mode === 'service' ? 24 : vatVal(b.vat ?? it.vat), vatMode(b.vat_mode), unitVal(b.unit), it.id);
   res.json({ ok: true });
 });
 A.put('/categories/:id/vat', (req, res) => { // ΦΠΑ για όλα τα πιάτα μιας κατηγορίας
-  if (![13, 24].includes(Number(req.body.vat))) return res.status(400).json({ error: 'Το ΦΠΑ πρέπει να είναι 13% ή 24%.' });
-  const r = db.prepare('UPDATE items SET vat=? WHERE category_id=?').run(vatVal(req.body.vat), req.params.id);
+  const service = req.body.vat === 'service';
+  if (!service && ![13, 24].includes(Number(req.body.vat))) return res.status(400).json({ error: 'Το ΦΠΑ πρέπει να είναι 13%, 24% ή 24%/13%.' });
+  const r = db.prepare('UPDATE items SET vat=?, vat_mode=? WHERE category_id=?').run(service ? 24 : vatVal(req.body.vat), service ? 'service' : 'fixed', req.params.id);
   res.json({ ok: true, changed: Number(r.changes) });
 });
 A.delete('/items/:id', (req, res) => { db.prepare('DELETE FROM items WHERE id=?').run(req.params.id); res.json({ ok: true }); });
@@ -327,6 +335,19 @@ A.post('/bulk-price', (req, res) => {
   }))();
   res.json({ updated: rows.length });
 });
+// Κείμενα των έντυπων καταλόγων → υπάρχουσα βάση. GET: τι θα αλλάξει. POST: εφαρμογή, με αντίγραφο ασφαλείας πρώτα.
+const menuSync = require('./menu-sync');
+A.get('/menu-sync', (req, res) => res.json(menuSync.run(db, false)));
+A.post('/menu-sync', (req, res) => {
+  backup.snapshot(db, BACKUP_DIR, 'menu-prin-apo-entypa-' + new Date().toISOString().replace(/[:.]/g, '-') + '.db');
+  res.json(menuSync.run(db, true));
+});
+// Λήψη του πιο πρόσφατου αντιγράφου (φτιάχνεται εκείνη τη στιγμή)
+A.get('/backup', (req, res) => {
+  const f = backup.snapshot(db, BACKUP_DIR, 'menu-lipsi.db', true);
+  res.download(f, 'taverna-antigrafo-' + new Date().toISOString().slice(0, 10) + '.db', { dotfiles: 'allow' });
+});
+
 app.use('/api/admin', A);
 
 // ---------- Σελίδες ----------
@@ -340,7 +361,7 @@ const BUILD = (() => {
     if (e.isDirectory()) walk(f); else if (e.name !== '.DS_Store') { h.update(path.relative(pub, f)); h.update(fs.readFileSync(f)); }
   });
   walk(pub);
-  for (const f of [__filename, path.join(__dirname, 'orders.js')]) h.update(fs.readFileSync(f));
+  for (const f of [__filename, path.join(__dirname, 'orders.js'), path.join(__dirname, 'vat.js')]) h.update(fs.readFileSync(f));
   h.update(PKG_VERSION);
   return h.digest('hex').slice(0, 10);
 })();

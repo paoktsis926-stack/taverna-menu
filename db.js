@@ -7,6 +7,13 @@ fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
 const db = new Database(DB_PATH);
 db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
+// Αντίγραφο ΠΡΙΝ από κάθε αναβάθμιση έκδοσης (μόνο αν υπάρχουν ήδη δεδομένα)
+if (db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'items'").get()) {
+  const backup = require('./backup');
+  let made = null;
+  try { made = backup.snapshot(db, backup.dirFor(DB_PATH), 'menu-prin-apo-' + require('./package.json').version + '.db'); } catch (e) { console.error('Το αντίγραφο πριν από την αναβάθμιση απέτυχε:', e.message); }
+  if (made) console.log('Αντίγραφο πριν από την αναβάθμιση:', made);
+}
 db.exec(`
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE IF NOT EXISTS categories (
@@ -49,6 +56,14 @@ if (!db.prepare('PRAGMA table_info(items)').all().some(x => x.name === 'vat')) {
 if (!db.prepare('PRAGMA table_info(items)').all().some(x => x.name === 'unit')) {
   db.exec("ALTER TABLE items ADD COLUMN unit TEXT NOT NULL DEFAULT 'piece'");
   db.exec("UPDATE items SET unit = 'kg' WHERE name LIKE '%(κιλό)%'");
+}
+
+// ΦΠΑ «24% στο τραπέζι / 13% πακέτο» (μία φορά): αναψυκτικά και καφέδες· τα νερά μένουν 13%.
+addCol('items', 'vat_mode', "TEXT NOT NULL DEFAULT 'fixed'");
+db.exec('CREATE TABLE IF NOT EXISTS app_meta (key TEXT PRIMARY KEY, value TEXT)');
+if (!db.prepare("SELECT 1 FROM app_meta WHERE key = 'vat_service_v1'").get()) {
+  require('./vat').applySoftDrinks(db);
+  db.prepare("INSERT INTO app_meta(key, value) VALUES('vat_service_v1', ?)").run(new Date().toISOString());
 }
 
 module.exports = db;

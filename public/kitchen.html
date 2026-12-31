@@ -57,6 +57,8 @@ h2{margin:18px 0 10px;font-size:14px;letter-spacing:.08em;text-transform:upperca
 .login h2{margin:0 0 12px;color:var(--ink);text-transform:none;letter-spacing:0;font-size:20px}
 .login input{width:100%;font:17px system-ui;padding:13px;border-radius:12px;border:1.5px solid var(--line);background:#0f1b1f;color:var(--ink);margin-bottom:10px}
 .login button{width:100%;border:0;border-radius:14px;padding:15px;font:700 17px system-ui;background:var(--ok);color:#04150c}
+.net,.sndbar{display:none;padding:14px 16px;font:800 20px system-ui;text-align:center}.net.on{display:block;background:var(--bad);color:#fff;animation:pulse 1.6s infinite}.sndbar.on{display:block;background:var(--gold);color:#04150c;cursor:pointer}
+.chg{display:inline-block;background:var(--bad);color:#fff;border-radius:8px;padding:2px 10px;font:800 15px system-ui}
 .err{color:var(--bad);font-weight:600;min-height:1.3em;margin-bottom:6px}
 </style>
 </head>
@@ -68,6 +70,8 @@ h2{margin:18px 0 10px;font-size:14px;letter-spacing:.08em;text-transform:upperca
   <button id="snd" type="button">🔔 Ήχος: ΑΝΕΝΕΡΓΟΣ</button>
   <button id="out" type="button">Έξοδος</button>
 </header>
+<div class="net" id="net" role="alert"></div>
+<div class="sndbar" id="sndbar" role="button">🔔 Πατήστε εδώ για να ανοίξει ο ήχος</div>
 <main>
   <div id="work" class="grid"></div>
   <div id="readyWrap" hidden><h2>Έτοιμες — περιμένουν σερβιτόρο</h2><div id="ready" class="grid"></div></div>
@@ -84,11 +88,13 @@ h2{margin:18px 0 10px;font-size:14px;letter-spacing:.08em;text-transform:upperca
 (function(){
 var $=function(s){return document.querySelector(s)};
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
-var orders=[],seen=null,fresh={},sound=false,actx=null,pollT=null,wl=null;
+var lastOk=0,fails=0,netT=null,orders=[],seen=null,fresh={},sound=false,actx=null,pollT=null,wl=null;
 
 function api(url,opt){
   opt=opt||{};opt.headers={'Content-Type':'application/json'};opt.credentials='same-origin';
+  var ac=window.AbortController?new AbortController():null,to=ac&&setTimeout(function(){ac.abort()},8000);if(ac)opt.signal=ac.signal;
   return fetch(url,opt).then(function(r){
+    clearTimeout(to);
     if(r.status===401){showLogin();throw new Error('auth')}
     return r.json().catch(function(){return{}}).then(function(d){if(!r.ok)throw new Error(d.error||'Σφάλμα');return d});
   });
@@ -102,16 +108,31 @@ function ding(){
       g.gain.setValueAtTime(.0001,t+i*.22);g.gain.exponentialRampToValueAtTime(.35,t+i*.22+.02);g.gain.exponentialRampToValueAtTime(.0001,t+i*.22+.2);o.start(t+i*.22);o.stop(t+i*.22+.22)});
   }catch(e){}
 }
-$('#snd').addEventListener('click',function(){
-  sound=!sound;
-  if(sound){try{var C=window.AudioContext||window.webkitAudioContext;actx=actx||new C();if(actx.state==='suspended')actx.resume()}catch(e){sound=false}}
-  this.classList.toggle('on',sound);this.textContent='🔔 Ήχος: '+(sound?'ΕΝΕΡΓΟΣ':'ΑΝΕΝΕΡΓΟΣ');
-  if(sound){ding();keepAwake()}
+/* Η επιλογή ήχου θυμάται και μετά από ενημέρωση/ανανέωση. Αν ο browser ζητά πάτημα για να παίξει ήχο, βγαίνει κίτρινη μπάρα
+   και ο ήχος ανοίγει με το πρώτο άγγιγμα οπουδήποτε. */
+function saved(v){try{if(v===undefined)return localStorage.getItem('kitchenSound')==='1';localStorage.setItem('kitchenSound',v?'1':'0')}catch(e){return false}}
+function drawSound(){
+  var on=sound&&!!actx&&actx.state==='running';
+  $('#snd').classList.toggle('on',on);$('#snd').textContent='🔔 Ήχος: '+(on?'ΕΝΕΡΓΟΣ':'ΑΝΕΝΕΡΓΟΣ');
+  $('#sndbar').classList.toggle('on',sound&&!on);
+}
+function openSound(play){
+  try{var C=window.AudioContext||window.webkitAudioContext;if(!actx){actx=new C();actx.onstatechange=drawSound}
+    if(actx.state!=='running')actx.resume().then(function(){drawSound();if(play)ding()}).catch(drawSound);else if(play)ding();
+  }catch(e){}
+  drawSound();keepAwake();
+}
+$('#snd').addEventListener('click',function(e){
+  e.stopPropagation();
+  if(sound&&actx&&actx.state==='running'){sound=false;saved(false);drawSound();return}
+  sound=true;saved(true);openSound(true);
 });
+document.addEventListener('click',function(){if(sound&&(!actx||actx.state!=='running'))openSound(true)});
+if(saved()){sound=true;openSound(false)}
 function keepAwake(){try{if(navigator.wakeLock&&!wl){navigator.wakeLock.request('screen').then(function(l){wl=l;l.addEventListener('release',function(){wl=null})}).catch(function(){})}}catch(e){}}
 
 /* ---------- login ---------- */
-function showLogin(){$('#login').classList.add('on');clearInterval(pollT)}
+function showLogin(){$('#login').classList.add('on');net(true);clearInterval(pollT)}
 $('#lf').addEventListener('submit',function(e){
   e.preventDefault();$('#lerr').textContent='';
   fetch('/api/staff/login',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({password:$('#lpw').value})})
@@ -128,8 +149,8 @@ function qt(l){return l.unit==='kg'?String(l.qty).replace('.',',')+' κιλά':l
 function pcs(a){return a.reduce(function(n,l){return n+(l.unit==='kg'?1:l.qty)},0)}
 function card(o){
   var m=mins(o.created_at),cls='card '+o.status+(m>=20?' vlate':m>=10?' late':'')+(fresh[o.id]?' fresh':'');
-  var h='<div class="'+cls+'" data-id="'+o.id+'"><div class="hd"><span class="tb"><small style="font-size:13px;color:var(--mut);margin-right:8px;letter-spacing:.06em">ΤΡΑΠΕΖΙ</small>'+esc(o.table_label)+'</span><span class="tm">'+fmt(m)+'</span></div>'+
-    '<div class="who">#'+o.id+(o.waiter?' · '+esc(o.waiter):'')+'</div><ul>';
+  var h='<div class="'+cls+'" data-id="'+o.id+'"><div class="hd"><span class="tb"><small style="font-size:13px;color:var(--mut);margin-right:8px;letter-spacing:.06em">'+(o.service_mode==='takeaway_delivery'?'ΠΑΚΕΤΟ':'ΤΡΑΠΕΖΙ')+'</small>'+esc(o.table_label)+'</span><span class="tm">'+fmt(m)+'</span></div>'+
+    '<div class="who">#'+o.id+(o.waiter?' · '+esc(o.waiter):'')+(o.edited_at&&o.status!=='ready'?' <span class="chg">ΑΛΛΑΞΕ</span>':'')+'</div><ul>';
   o.items.forEach(function(l){h+='<li><b>'+qt(l)+'</b> '+esc(l.name)+(l.note?'<i>'+esc(l.note)+'</i>':'')+'</li>'});
   h+='</ul>';
   if(o.note)h+='<div class="onote">'+esc(o.note)+'</div>';
@@ -139,6 +160,16 @@ function card(o){
   h+='<button class="b-p" data-p="1" type="button" title="Εκτύπωση">🖨</button><button class="b-x" data-d="1" type="button" title="Διαγραφή παραγγελίας">✕</button></div></div>';
   return h;
 }
+/* ---------- σύνδεση ---------- */
+function net(ok){
+  if(ok){fails=0;lastOk=Date.now();clearInterval(netT);netT=null;$('#net').classList.remove('on');return}
+  if(++fails<2)return; // μία μόνο αποτυχία μπορεί να είναι στιγμιαία
+  var t=lastOk?new Date(lastOk).toLocaleTimeString('el-GR',{hour:'2-digit',minute:'2-digit'}):'';
+  $('#net').textContent='⚠ ΔΕΝ ΥΠΑΡΧΕΙ ΣΥΝΔΕΣΗ — νέες παραγγελίες ΔΕΝ εμφανίζονται'+(t?' · τελευταία ενημέρωση '+t:'');
+  $('#net').classList.add('on');
+  if(!netT){ding();netT=setInterval(ding,30000)}
+}
+window.addEventListener('offline',function(){fails=1;net(false)});window.addEventListener('online',function(){poll()});
 function draw(){
   var work=orders.filter(function(o){return o.status!=='ready'}),rd=orders.filter(function(o){return o.status==='ready'});
   $('#cNew').textContent=work.filter(function(o){return o.status==='new'}).length;
@@ -155,21 +186,22 @@ function act(e){
   if(b.dataset.p){window.open('/order?id='+box.dataset.id+'&print=1','_blank');return}
   var del=!!b.dataset.d;
   if(!del&&!b.dataset.s)return;
-  if(del&&!confirm('Να διαγραφεί οριστικά η παραγγελία;'))return;
+  if(del&&!confirm('Να διαγραφεί η παραγγελία; Μένει στο ιστορικό της Διαχείρισης.'))return;
   b.disabled=true;
-  api('/api/staff/orders/'+box.dataset.id,del?{method:'DELETE'}:{method:'PATCH',body:JSON.stringify({status:b.dataset.s})}).then(poll).catch(function(er){b.disabled=false;if(er.message!=='auth')alert(er.message)});
+  api('/api/staff/orders/'+box.dataset.id,del?{method:'DELETE',body:JSON.stringify({by:'Κουζίνα'})}:{method:'PATCH',body:JSON.stringify({status:b.dataset.s})}).then(poll).catch(function(er){b.disabled=false;if(er.message!=='auth')alert(er.message)});
 }
 $('#work').addEventListener('click',act);$('#ready').addEventListener('click',act);
 
 function poll(){
   return api('/api/staff/orders').then(function(d){
-    orders=d.orders;
-    var ids={};orders.forEach(function(o){ids[o.id]=1});
-    if(seen){var n=0;orders.forEach(function(o){if(!seen[o.id]&&o.status==='new'){n++;fresh[o.id]=1}});if(n)ding()}
+    net(true);orders=d.orders;
+    var ids={};orders.forEach(function(o){ids[o.id]=o.edited_at||1});
+    if(seen){var n=0;orders.forEach(function(o){if((!seen[o.id]||seen[o.id]!==ids[o.id])&&o.status==='new'){n++;fresh[o.id]=1}});if(n)ding()}
     seen=ids;draw();
     Object.keys(fresh).forEach(function(id){setTimeout(function(){delete fresh[id]},4000)});
-  }).catch(function(){});
+  }).catch(function(e){if(e.message!=='auth')net(false)});
 }
+window.PWA_CAN_RELOAD=function(){return !orders.length&&!$('#net').classList.contains('on')};
 function start(){poll();clearInterval(pollT);pollT=setInterval(poll,4000)}
 setInterval(function(){if(orders.length)draw()},30000); // ενημέρωση λεπτών χωρίς νέο αίτημα
 document.addEventListener('visibilitychange',function(){if(!document.hidden){poll();if(sound)keepAwake()}});

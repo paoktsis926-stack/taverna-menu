@@ -1,6 +1,7 @@
 'use strict';
 // Παραγγελίες σερβιτόρων → κουζίνα. Χρησιμοποιεί τον ίδιο κατάλογο (πίνακας items) με το μενού.
 const crypto = require('crypto');
+const { rateFor } = require('./vat');
 
 const STATUSES = ['new', 'preparing', 'ready', 'served', 'cancelled'];
 const ACTIVE = ['new', 'preparing', 'ready'];
@@ -11,7 +12,7 @@ const NEXT = {
   served: [],
   cancelled: [],
 };
-const KEEP_MS = 3 * 864e5; // οι παραγγελίες σβήνονται μετά από 3 ημέρες
+const KEEP_MS = 365 * 864e5; // ιστορικό 12 μηνών· ανοιχτά τραπέζια δεν σβήνονται ποτέ
 
 const clean = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max);
 
@@ -52,24 +53,30 @@ CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id);
   // Μονάδα γραμμής: στα είδη με το κιλό το qty είναι κιλά (π.χ. 0.42)
   if (!colsOf('order_items').includes('unit')) db.exec("ALTER TABLE order_items ADD COLUMN unit TEXT NOT NULL DEFAULT 'piece'");
   if (!colsOf('orders').includes('closed_at')) db.exec('ALTER TABLE orders ADD COLUMN closed_at INTEGER');
+  // Τραπέζι ή πακέτο, ποιος διέγραψε, και πότε άλλαξε η παραγγελία αφού στάλθηκε
+  if (!colsOf('orders').includes('service_mode')) db.exec("ALTER TABLE orders ADD COLUMN service_mode TEXT NOT NULL DEFAULT 'dine_in'");
+  if (!colsOf('orders').includes('cancelled_at')) db.exec('ALTER TABLE orders ADD COLUMN cancelled_at INTEGER');
+  if (!colsOf('orders').includes('cancelled_by')) db.exec("ALTER TABLE orders ADD COLUMN cancelled_by TEXT DEFAULT ''");
+  if (!colsOf('orders').includes('edited_at')) db.exec('ALTER TABLE orders ADD COLUMN edited_at INTEGER');
 
   for (const o of db.prepare("SELECT id, table_label FROM orders WHERE closed_at IS NULL AND table_label LIKE '0%'").all()) {
     const t = tableLabel(o.table_label);
     if (t !== o.table_label) db.prepare('UPDATE orders SET table_label = ? WHERE id = ?').run(t, o.id);
   }
 
-  const getItem = db.prepare('SELECT i.id, i.name, i.available, i.price, i.vat, i.unit, c.name AS category FROM items i JOIN categories c ON c.id = i.category_id WHERE i.id = ?');
+  const getItem = db.prepare('SELECT i.id, i.name, i.available, i.price, i.vat, i.vat_mode, i.unit, c.name AS category FROM items i JOIN categories c ON c.id = i.category_id WHERE i.id = ?');
   const byClient = db.prepare('SELECT id FROM orders WHERE client_id = ?');
-  const insOrder = db.prepare('INSERT INTO orders(client_id, table_label, waiter, note, status, created_at, updated_at) VALUES(?,?,?,?,?,?,?)');
+  const insOrder = db.prepare('INSERT INTO orders(client_id, table_label, waiter, note, status, created_at, updated_at, service_mode) VALUES(?,?,?,?,?,?,?,?)');
   const insLine = db.prepare('INSERT INTO order_items(order_id, item_id, name, category, qty, note, price, vat, unit) VALUES(?,?,?,?,?,?,?,?,?)');
   const getOrder = db.prepare('SELECT * FROM orders WHERE id = ?');
   const getLines = db.prepare('SELECT item_id, name, category, qty, note, price, vat, unit FROM order_items WHERE order_id = ? ORDER BY id');
   const listActive = db.prepare(`SELECT * FROM orders WHERE status IN ('new','preparing','ready') ORDER BY created_at, id`);
   const setStatusStmt = db.prepare('UPDATE orders SET status = ?, updated_at = ? WHERE id = ?');
   const delOneLines = db.prepare('DELETE FROM order_items WHERE order_id = ?');
-  const delOne = db.prepare('DELETE FROM orders WHERE id = ?');
-  const delLines = db.prepare('DELETE FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE created_at < ?)');
-  const delOrders = db.prepare('DELETE FROM orders WHERE created_at < ?');
+  const editOrder = db.prepare('UPDATE orders SET table_label = ?, waiter = ?, note = ?, service_mode = ?, updated_at = ?, edited_at = ? WHERE id = ?');
+  const cancelStmt = db.prepare("UPDATE orders SET status = 'cancelled', cancelled_at = ?, cancelled_by = ?, updated_at = ? WHERE id = ?");
+  const delLines = db.prepare("DELETE FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE created_at < ? AND (closed_at IS NOT NULL OR status = 'cancelled'))");
+  const delOrders = db.prepare("DELETE FROM orders WHERE created_at < ? AND (closed_at IS NOT NULL OR status = 'cancelled')");
 
   const full = o => (o ? { ...o, items: getLines.all(o.id) } : null);
 
@@ -79,6 +86,7 @@ CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id);
     if (!table || !/^[\p{L}\p{N} .\-\/]+$/u.test(table)) return { error: 'Γράψτε τραπέζι (π.χ. 7 ή Βεράντα 2).' };
     if (!Array.isArray(body.items) || !body.items.length) return { error: 'Η παραγγελία είναι κενή.' };
     if (body.items.length > 60) return { error: 'Πολλά πιάτα σε μία παραγγελία.' };
+    const service = body.service === 'takeaway_delivery' ? 'takeaway_delivery' : 'dine_in';
     const lines = [];
     for (const raw of body.items) {
       const id = Number(raw && raw.id);
@@ -92,15 +100,34 @@ CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id);
         qty = round3(qty);
         if (!(qty > 0 && qty <= MAX_KG)) return { error: `Γράψτε τα κιλά για «${it.name}» (π.χ. 0,420).` };
       } else if (!Number.isInteger(qty) || qty < 1 || qty > 50) return { error: 'Μη έγκυρο πιάτο ή ποσότητα.' };
-      lines.push({ unit, id: it.id, name: it.name, category: it.category, qty, note: clean(raw.note, 120), price: Number(it.price) || 0, vat: Number(it.vat) === 24 ? 24 : 13 });
+      lines.push({ unit, id: it.id, name: it.name, category: it.category, qty, note: clean(raw.note, 120), price: Number(it.price) || 0, vat: rateFor(it, service) });
     }
     const cid = clean(body.clientId, 64);
     return {
-      table, lines,
+      table, lines, service,
       note: clean(body.note, 200),
       waiter: clean(body.waiter, 30),
       clientId: /^[A-Za-z0-9-]{8,64}$/.test(cid) ? cid : null,
     };
+  }
+
+  // Ξαναστάλθηκε το ίδιο clientId. Αν το περιεχόμενο άλλαξε στο μεταξύ, δεν χάνεται τίποτα:
+  // όσο η κουζίνα δεν έχει ξεκινήσει, η παραγγελία ενημερώνεται· αλλιώς ο σερβιτόρος ειδοποιείται.
+  function resend(id, v) {
+    const o = getOrder.get(id), sig = (h, ls) => JSON.stringify([h, ls.map(l => [l.item, l.qty, l.note]).sort()]);
+    const before = sig([o.table_label, o.note, o.service_mode], getLines.all(id).map(l => ({ item: l.item_id, qty: l.qty, note: l.note })));
+    const after = sig([v.table, v.note, v.service], v.lines.map(l => ({ item: l.id, qty: l.qty, note: l.note })));
+    if (before === after) return { order: full(o), duplicate: true };
+    if (o.status !== 'new' || o.closed_at) return { error: `Η πρώτη αποστολή έχει ήδη φτάσει στην κουζίνα (παραγγελία #${id}). Δείτε την στις Ενεργές και στείλτε μόνο ό,τι λείπει.`, code: 409, arrived: true };
+    const now = Date.now();
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      editOrder.run(v.table, v.waiter, v.note, v.service, now, now, id);
+      delOneLines.run(id);
+      for (const l of v.lines) insLine.run(id, l.id, l.name, l.category, l.qty, l.note, l.price, l.vat, l.unit);
+      db.exec('COMMIT');
+    } catch (e) { try { db.exec('ROLLBACK'); } catch {} throw e; }
+    return { order: full(getOrder.get(id)), duplicate: true, updated: true };
   }
 
   function create(body) {
@@ -108,12 +135,12 @@ CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id);
     if (v.error) return { error: v.error };
     if (v.clientId) { // ίδια αποστολή ξανά (κακό δίκτυο) → επιστρέφει την ήδη καταχωρημένη
       const ex = byClient.get(v.clientId);
-      if (ex) return { order: full(getOrder.get(ex.id)), duplicate: true };
+      if (ex) return resend(ex.id, v);
     }
     const now = Date.now();
     db.exec('BEGIN IMMEDIATE');
     try {
-      const r = insOrder.run(v.clientId, v.table, v.waiter, v.note, 'new', now, now);
+      const r = insOrder.run(v.clientId, v.table, v.waiter, v.note, 'new', now, now, v.service);
       const id = Number(r.lastInsertRowid);
       for (const l of v.lines) insLine.run(id, l.id, l.name, l.category, l.qty, l.note, l.price, l.vat, l.unit);
       db.exec('COMMIT');
@@ -144,12 +171,20 @@ CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id);
 
   const get = id => full(getOrder.get(id));
 
-  function remove(id) {
-    if (!getOrder.get(id)) return { error: 'Η παραγγελία δεν βρέθηκε.', code: 404 };
-    db.exec('BEGIN');
-    try { delOneLines.run(id); delOne.run(id); db.exec('COMMIT'); } catch (e) { try { db.exec('ROLLBACK'); } catch {} throw e; }
+  // «Διαγραφή» = ακύρωση με ίχνος: φεύγει από κουζίνα και λογαριασμό, μένει στο ιστορικό με το όνομα και την ώρα.
+  function remove(id, by) {
+    const o = getOrder.get(id);
+    if (!o || o.status === 'cancelled') return { error: 'Η παραγγελία δεν βρέθηκε.', code: 404 };
+    if (o.closed_at) return { error: 'Το τραπέζι έχει κλείσει. Η παραγγελία δεν διαγράφεται.', code: 409 };
+    const now = Date.now();
+    cancelStmt.run(now, clean(by, 30) || 'άγνωστος', now, id);
     return { ok: true };
   }
+  const recentCancelled = db.prepare("SELECT id, table_label, cancelled_by, cancelled_at FROM orders WHERE status = 'cancelled' AND cancelled_at > ? ORDER BY cancelled_at");
+  const cancelledSince = ms => recentCancelled.all(Date.now() - ms);
+  const historyAll = db.prepare('SELECT * FROM orders ORDER BY id DESC LIMIT ? OFFSET ?');
+  const historyCancelled = db.prepare("SELECT * FROM orders WHERE status = 'cancelled' ORDER BY id DESC LIMIT ? OFFSET ?");
+  const history = (onlyCancelled, offset) => (onlyCancelled ? historyCancelled : historyAll).all(100, Math.max(0, Number(offset) || 0)).map(full);
 
   // ---------- λογαριασμός ----------
   const openOrders = db.prepare("SELECT * FROM orders WHERE table_label = ? AND closed_at IS NULL AND status != 'cancelled' ORDER BY created_at, id");
@@ -198,7 +233,7 @@ CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id);
     return { ok: true, bill: b };
   }
 
-  return { validate, create, list, get, setStatus, remove, cleanup, bill, openTables, closeTable };
+  return { validate, create, list, get, setStatus, remove, cancelledSince, history, cleanup, bill, openTables, closeTable };
 }
 
 // Σύνδεση με το express. ctx: { sign, getCookie, safeEq, attempts, adminAuthed, adminPassword, staffPassword, pub, path }
@@ -232,10 +267,10 @@ function mountOrders(app, db, ctx) {
   });
   app.post('/api/staff/logout', (req, res) => { res.clearCookie('staff'); res.json({ ok: true }); });
   app.get('/api/staff/me', guard, (req, res) => res.json({ ok: true }));
-  app.get('/api/staff/orders', guard, (req, res) => res.json({ now: Date.now(), orders: core.list() }));
+  app.get('/api/staff/orders', guard, (req, res) => res.json({ now: Date.now(), orders: core.list(), cancelled: core.cancelledSince(10 * 60e3) }));
   app.post('/api/staff/orders', guard, (req, res) => {
     const r = core.create(req.body);
-    if (r.error) return res.status(400).json({ error: r.error });
+    if (r.error) return res.status(r.code || 400).json({ error: r.error, arrived: r.arrived });
     res.status(r.duplicate ? 200 : 201).json(r.order);
   });
   app.get('/api/staff/orders/:id', guard, (req, res) => {
@@ -244,7 +279,7 @@ function mountOrders(app, db, ctx) {
     res.json(o);
   });
   app.delete('/api/staff/orders/:id', guard, (req, res) => {
-    const r = core.remove(Number(req.params.id));
+    const r = core.remove(Number(req.params.id), req.body && req.body.by);
     if (r.error) return res.status(r.code || 400).json({ error: r.error });
     res.json({ ok: true });
   });
@@ -252,6 +287,11 @@ function mountOrders(app, db, ctx) {
     const r = core.setStatus(Number(req.params.id), String((req.body && req.body.status) || ''));
     if (r.error) return res.status(r.code || 400).json({ error: r.error });
     res.json(r.order);
+  });
+  // Ιστορικό: μόνο με τον κωδικό διαχείρισης
+  app.get('/api/admin/orders-history', (req, res) => {
+    if (!ctx.adminAuthed(req)) return res.status(401).json({ error: 'Απαιτείται σύνδεση' });
+    res.json({ orders: core.history(req.query.cancelled === '1', req.query.offset) });
   });
   const tableParam = tableLabel;
   app.get('/api/staff/tables', guard, (req, res) => res.json({ now: Date.now(), tables: core.openTables() }));

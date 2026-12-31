@@ -23,7 +23,7 @@ for (const kind of ['web', 'pdf']) {
 assert.ok(!D.isValid('web', { c_header: 'red' }));
 assert.ok(!D.isValid('web', { fs: 9999 }));
 assert.ok(!D.isValid('web', { style: '<script>' }));
-assert.ok(!D.isValid('pdf', { paper: 'A3' }));
+assert.ok(!D.isValid('pdf', { paper: 'A9' }));
 assert.ok(!D.isValid('pdf', { evil: 1 }));
 assert.equal(D.normalize('web', { style: '<script>' }).style, 'side');
 // παλιές ρυθμίσεις μεταφέρονται

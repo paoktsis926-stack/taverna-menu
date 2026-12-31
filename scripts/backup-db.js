@@ -4,7 +4,7 @@ const path = require('path');
 const Database = require('better-sqlite3');
 const source = process.env.DB_PATH || path.join(__dirname, '..', 'data', 'menu.db');
 if (!fs.existsSync(source)) { console.error('Δεν βρέθηκε βάση δεδομένων:', source); process.exit(1); }
-const dir = path.join(__dirname, '..', 'backups');
+const dir = require('../backup').dirFor(source);
 fs.mkdirSync(dir, { recursive: true });
 const stamp = new Date().toISOString().replace(/[:.]/g, '-');
 const target = path.join(dir, 'menu-' + stamp + '.db');

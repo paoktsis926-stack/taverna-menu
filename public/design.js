@@ -84,9 +84,9 @@
 
   const PDF = [
     ['Σελίδα', [
-      { k: 'paper', t: 'select', d: 'A4', o: [['A4', 'A4'], ['A5', 'A5'], ['Letter', 'Letter']], l: 'Χαρτί' },
+      { k: 'paper', t: 'select', d: 'A3', o: [['A3', 'A3'], ['A4', 'A4'], ['A5', 'A5'], ['Letter', 'Letter']], l: 'Χαρτί' },
       { k: 'orient', t: 'select', d: 'portrait', o: [['portrait', 'Κάθετο'], ['landscape', 'Οριζόντιο']], l: 'Προσανατολισμός' },
-      { k: 'margin', t: 'range', d: 12, min: 6, max: 30, step: 1, u: 'mm', l: 'Περιθώρια' },
+      { k: 'margin', t: 'range', d: 18, min: 6, max: 30, step: 1, u: 'mm', l: 'Περιθώρια' },
       { k: 'cols', t: 'select', d: '2', o: [['1', '1 στήλη'], ['2', '2 στήλες'], ['3', '3 στήλες']], l: 'Στήλες' },
       { k: 'col_gap', t: 'range', d: 10, min: 4, max: 20, step: 1, u: 'mm', l: 'Απόσταση στηλών' },
       { k: 'page_numbers', t: 'bool', d: true, l: 'Αριθμός σελίδας' },
@@ -101,9 +101,9 @@
     ['Γράμματα', [
       { k: 'pf_head', t: 'select', d: 'classic', o: fontOpts, l: 'Γραμματοσειρά τίτλων' },
       { k: 'pf_body', t: 'select', d: 'classic', o: fontOpts, l: 'Γραμματοσειρά κειμένου' },
-      { k: 'p_body', t: 'range', d: 10, min: 7, max: 15, step: 0.5, u: 'pt', l: 'Μέγεθος κειμένου' },
-      { k: 'p_name', t: 'range', d: 30, min: 18, max: 56, step: 1, u: 'pt', l: 'Μέγεθος ονόματος μαγαζιού' },
-      { k: 'p_cat', t: 'range', d: 13, min: 9, max: 24, step: 0.5, u: 'pt', l: 'Μέγεθος τίτλων κατηγοριών' },
+      { k: 'p_body', t: 'range', d: 20, min: 7, max: 32, step: 0.5, u: 'pt', l: 'Μέγεθος κειμένου' },
+      { k: 'p_name', t: 'range', d: 60, min: 18, max: 110, step: 1, u: 'pt', l: 'Μέγεθος ονόματος μαγαζιού' },
+      { k: 'p_cat', t: 'range', d: 28, min: 9, max: 48, step: 0.5, u: 'pt', l: 'Μέγεθος τίτλων κατηγοριών' },
     ]],
     ['Επάνω μέρος', [
       { k: 'p_head', t: 'bool', d: true, l: 'Εμφάνιση επάνω μέρους (όνομα)' },
@@ -121,7 +121,7 @@
       { k: 'p_desc', t: 'bool', d: true, l: 'Περιγραφές' },
       { k: 'p_allergens', t: 'bool', d: true, l: 'Αλλεργιογόνα' },
       { k: 'p_dots', t: 'bool', d: true, l: 'Τελείες μέχρι την τιμή' },
-      { k: 'p_space', t: 'range', d: 2.3, min: 0.5, max: 7, step: 0.1, u: 'mm', l: 'Απόσταση μεταξύ πιάτων' },
+      { k: 'p_space', t: 'range', d: 4.5, min: 0.5, max: 12, step: 0.1, u: 'mm', l: 'Απόσταση μεταξύ πιάτων' },
       { k: 'p_photos', t: 'bool', d: false, l: 'Φωτογραφίες πιάτων' },
       { k: 'p_photo_mm', t: 'range', d: 22, min: 14, max: 45, step: 1, u: 'mm', l: 'Μέγεθος φωτογραφίας' },
       { k: 'p_photo_shape', t: 'select', d: 'square', o: [['square', 'Τετράγωνο'], ['round', 'Στρογγυλό']], l: 'Σχήμα φωτογραφίας' },
@@ -262,9 +262,10 @@ header{padding:${padM}}
   }
 
   // ---------- CSS PDF ----------
-  const PAPER = { A4: [210, 297], A5: [148, 210], Letter: [216, 279] };
+  const PAPER = { A3: [297, 420], A4: [210, 297], A5: [148, 210], Letter: [216, 279] };
   function pdfCss(d) {
     d = normalize('pdf', d);
+    const k = d.p_body / 10, pt = n => Math.round(n * k * 10) / 10; // τα μικρά κείμενα μεγαλώνουν μαζί με το κυρίως κείμενο
     let [w, h] = PAPER[d.paper];
     if (d.orient === 'landscape') [w, h] = [h, w];
     const up = d.p_cat_upper ? 'text-transform:uppercase;letter-spacing:.05em;' : '';
@@ -274,7 +275,7 @@ header{padding:${padM}}
     const dots = d.p_dots ? '' : '.dots{display:none}.row{justify-content:space-between}';
     const photo = `.foodphoto{width:${d.p_photo_mm}mm;height:${d.p_photo_mm}mm;border-radius:${d.p_photo_shape === 'round' ? '50%' : '2mm'}}`;
     return `
-@page{size:${d.paper === 'Letter' ? 'letter' : d.paper} ${d.orient};margin:${d.margin}mm ${d.margin}mm ${d.page_numbers ? d.margin + 2 : d.margin}mm;${d.page_numbers ? '@bottom-center{content:counter(page);font:8pt system-ui,sans-serif;color:#777}' : ''}}
+@page{size:${d.paper === 'Letter' ? 'letter' : d.paper} ${d.orient};margin:${d.margin}mm ${d.margin}mm ${d.page_numbers ? d.margin + 2 : d.margin}mm;${d.page_numbers ? '@bottom-center{content:counter(page);font:${pt(8)}pt system-ui,sans-serif;color:#777}' : ''}}
 :root{--sea:${d.p_title};--gold:${d.p_accent};--ink:${d.p_ink}}
 body{color:${d.p_ink};font-family:${FONTS[d.pf_body].css};font-size:${d.p_body}pt}
 .sheet{max-width:${w}mm;min-height:${h}mm;padding:${d.margin}mm}
@@ -283,7 +284,8 @@ body{color:${d.p_ink};font-family:${FONTS[d.pf_body].css};font-size:${d.p_body}p
 .eyebrow{color:${mix(d.p_accent, '#000000', 0.25)}}
 .cols{column-count:${d.cols};column-gap:${d.col_gap}mm}
 .cat h2{font-family:${FONTS[d.pf_head].css};font-size:${d.p_cat}pt;color:${d.p_title};${up}}${cat}
-.it{margin-bottom:${d.p_space}mm;display:flow-root}.pr{color:${d.p_price}}.ds{font-size:${Math.max(6, d.p_body - 2)}pt}.en{font-size:${Math.max(6, d.p_body - 2)}pt}
+.it{margin-bottom:${d.p_space}mm;display:flow-root}.pr{color:${d.p_price}}.ds,.en{font-size:${Math.max(6, d.p_body > 10 ? pt(8.4) : d.p_body - 2)}pt}
+.allergen{font-size:${pt(7)}pt}.allergy-note{font-size:${pt(8.5)}pt}.foot{font-size:${pt(8)}pt}.foot img{width:${pt(22)}mm;height:${pt(22)}mm}.eyebrow,.top .ad{font-size:${pt(8.5)}pt}.top p{font-size:${pt(10)}pt}.heritage-line{font-size:${pt(10)}pt;max-width:none}
 ${dots}${photo}
 ${d.p_desc ? '' : '.ds{display:none}'}${d.p_allergens ? '' : '.allergen{display:none}'}
 .foot{border-top-color:${mix(d.p_accent, '#999999', 0.5)}}.heritage-line{color:${d.p_title}}
